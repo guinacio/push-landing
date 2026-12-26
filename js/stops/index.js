@@ -12,7 +12,9 @@
      hold(name, down)           a word that wants to be held rather than pressed
      press(ray, e)  release(e)  a finger or button goes down on the street, and comes up
      forget()                   be as you were when somebody first walked up: the Wipers ask for it
+   They are copied when they are loaded, so no getters: a getter would be read once, then.
    Nothing outside this folder knows what a Watcher is. */
 export const IDS = ['door', 'watchers', 'movers', 'pushers', 'shadows', 'sniffs', 'shifters', 'bleeders', 'stitches', 'wipers', 'further', 'credits'];
+import { again } from '../get.js';
 const FILES = import.meta.url.replace(/index\.js.*$/, '');
-export const load = () => Promise.all(IDS.map(async id => { try { return { id, ...(await import(`${FILES}${id}.js`)).default }; } catch (e) { if (!/Failed to fetch|error loading|Importing a module/i.test(e.message)) console.error(id, e); return { id }; } }));
+export const load = () => Promise.all(IDS.map(async id => { try { return { id, ...(await again(() => import(`${FILES}${id}.js`))).default }; } catch (e) { if (!/Failed to fetch|error loading|Importing a module/i.test(e.message)) console.error(id, e); return { id }; } }));

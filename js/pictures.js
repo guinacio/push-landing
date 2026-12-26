@@ -4,16 +4,17 @@ const root = document.documentElement, NEED = 4.2e6;      // roughly what has to
 
 export class Pictures {
   constructor(app) {
-    this.app = app; this.img = document.getElementById('poster'); this.tall = matchMedia('(max-aspect-ratio: 1/1)'); this.k = 0; this.n = 99; this.only = false; this.on = true; this.born = performance.now(); this.told = 0;
+    this.app = app; this.img = document.getElementById('poster'); this.tall = matchMedia('(max-aspect-ratio: 1/1)'); this.k = 0; this.n = 99; this.only = false; this.on = true; this.born = this.heard = performance.now(); this.told = this.got = 0;
     this.load(app.walk.at); this.run();
   }
   run() {
-    const { app } = this; this.off = new AbortController(); addEventListener('resize', () => { app.walk.measure(); this.load(this.k); }, { signal: this.off.signal });
-    let last = performance.now(); const loop = now => { if (!this.on) return; requestAnimationFrame(loop); app.walk.step(Math.min(.05, (now - last) / 1000)); last = now; this.look(); if (!this.only) this.wait(now); }; requestAnimationFrame(loop);
+    const { app } = this; this.off = new AbortController(); addEventListener('resize', () => this.load(this.k), { signal: this.off.signal });
+    let last = performance.now(); const loop = now => { if (!this.on) return; requestAnimationFrame(loop); if (now - last > 1000) this.heard = now;      // nobody was looking, so nobody was waiting
+      app.walk.step(Math.min(.05, (now - last) / 1000)); last = now; this.look(); if (!this.only) this.wait(now); }; requestAnimationFrame(loop);
   }
   look() { const { walk, sheet, deck } = this.app; sheet.show(walk.bound); const k = this.app.here = walk.at; if (k === this.k) return; this.k = k; deck.mood(); clearTimeout(this.to); this.to = setTimeout(() => this.load(k), 140); }
   load(k) {
-    if (k || this.only) { this.img.closest('picture').querySelector('source')?.remove(); this.img.src = `assets/img/see-${k}${this.tall.matches ? '-tall' : ''}.webp`; }
+    if (k || this.only || this.moved) { this.moved = true; this.img.closest('picture').querySelector('source')?.remove(); this.img.src = `assets/img/see-${k}${this.tall.matches ? '-tall' : ''}.webp`; }
     const i = new Image(); i.onload = () => { if (this.on && this.k === k) { this.ink = i; this.draw(); } }; i.src = `assets/img/ink-${k}.webp`;
   }
   draw(note) {
@@ -22,9 +23,9 @@ export class Pictures {
   }
   // when the street will be here, judged by how fast it has been coming so far; it never changes its mind upwards
   wait(now) {
-    if (now - this.born < 2200 || now - this.told < 1000) return; this.told = now; const L = performance.getEntriesByType('resource'), got = L.reduce((a, e) => a + (e.encodedBodySize || 0), 0), s = now / 1000;
+    if (now - this.born < 2200 || now - this.told < 1000) return; this.told = now; const L = performance.getEntriesByType('resource'), got = L.reduce((a, e) => a + (e.encodedBodySize || 0), 0), s = now / 1000; if (got > this.got) { this.got = got; this.heard = now; }
     this.n = Math.max(0, Math.min(this.n - 1, Math.ceil((NEED - got) / Math.max(2e4, got / s)))); this.draw(this.n < 2 ? 'any second now' : `${this.app.next ? 'door opens' : 'street'} in ${this.n}`);
-    if (now - this.born > 6e4 && now - (L.at(-1)?.responseEnd || 0) > 2.5e4) this.stay('the street stopped arriving');
+    if (now - this.heard > 6e4) this.stay('the street stopped arriving');
   }
   // this is all there will be: no WebGL, no physics, a broken wire, or simply asked for
   stay(why) {

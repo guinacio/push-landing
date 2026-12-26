@@ -4,7 +4,7 @@ let app, R; const sew = () => { R.style.setProperty('--sewn', R.value / 100); R.
 export default {
   setup(a) {
     app = a; this.v = this.w = this.dv = this.scar = app.thread = 0; this.fell = -99; this.p = new Pane({ X: -6.07, z0: -80.70 + .03, z1: -76.04 - .03, y0: .38, y1: 2.96, hit: [-78.1, 1.9], side: 1, post: a.post, seed: 11 }); a.street.scene.add(this.p.mesh);
-    R = document.getElementById('thread'); R.addEventListener('input', () => { this.w = R.value / 100; sew(); app.play('pen1', { gain: .2, rate: .7 + this.w }); }); sew();
+    R = document.getElementById('thread'); R.addEventListener('input', () => { this.w = R.value / 100; sew(); app.play('pen1', { gain: .2, rate: .7 + this.w }); }); sew(); this.w = R.value / 100;      // it may have been pulled before there was a street
   },
   // something has been broken since, so there is mending to do again: this window goes too, `wait` seconds from now
   tear(wait = 0) { if (!this.w && !this.v) return; this.v = this.w = this.dv = app.thread = 0; this.done = false; this.fell = app.t + wait; R.value = 0; sew(); app.done.delete('stitches'); app.sheet.tick(8, false); app.say('stitches', ''); },

@@ -5,9 +5,11 @@ export default {
   // before you have done anything at all, a tram goes by outside. The sheet mentions it first.
   enter() { if (!this.gone && !this.tram && !app.still) { this.tram = true; setTimeout(() => { if (app.here === 0 && !this.gone) app.stops[1]?.send?.(7.4); }, 1800); } },
   open(loud, asked = true) {
-    const d = app.door; if (asked) { app.unasked = false; if (this.gone) { this.loud = loud; app.walk.leaf = loud ? -1 : 1; app.deck.set(loud); if (loud) app.play('push', { pos: [-.4, 1.2, 0] }); return; } } else app.unasked = true; this.gone = true; d.want = loud ? [1.5, .06] : [.05, 1.5]; app.walk.leaf = loud ? -1 : 1; app.cast.stopped = app.t; this.loud = loud; app.note('door', { loud, side: loud ? 'left' : 'right' }); app.tick('door');
+    const d = app.door; if (asked) { app.unasked = false; if (this.gone) { if (!app.log.some(e => e.what === 'door')) app.note('door', { loud, side: loud ? 'left' : 'right' }); this.loud = loud; app.walk.leaf = loud ? -1 : 1; app.deck.set(loud); if (loud) app.play('push', { pos: [-.4, 1.2, 0] }); return; } } else app.unasked = true; this.gone = true; d.want = loud ? [1.5, .06] : [.05, 1.5]; app.walk.leaf = loud ? -1 : 1; app.cast.stopped = app.t; this.loud = loud; app.note('door', { loud, side: loud ? 'left' : 'right' }); app.tick('door');
     if (asked) app.deck.set(loud); else app.deck.mood(); if (loud) { app.play('push', { pos: [-.4, 1.2, 0] }); app.play('dooropen', { pos: [-1, 1.2, 0] }); app.play('doorbell', { pos: [0, 2.3, .2], delay: .12 }); app.wave(-.5, 1.3, 0, .8); }
   },
+  // You did come in, and nothing can be done about that. What a finger left on the glass goes, and whoever pushes it again is written down again.
+  forget() { app.door.steam.clear(); app.door.write(); },
   act(n) { this.open(n === 'push'); app.walk.goto(1, 3.6); },
   consider(n) { if (this.gone) return; app.door.want = n === 'push' ? [.09, 0] : n === 'gently' ? [0, .05] : [0, 0]; },
   aim(ray) { const h = ray && app.door.hit(ray); if (!this.gone) app.door.want = h ? [h.side ? 0 : .07, h.side ? .05 : 0] : [0, 0]; document.getElementById('view').style.cursor = h ? 'pointer' : ''; if (h?.glass && this.down) { const s = app.door.steam, l = this.last || [h.x, h.y]; s.wipe(l[0], l[1], h.x, h.y, 21); if (Math.hypot(h.x - l[0], h.y - l[1]) > 26) app.play('squeak', { gain: .25 }); this.last = [h.x, h.y]; } else this.last = null; },

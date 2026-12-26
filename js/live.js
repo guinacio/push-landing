@@ -20,15 +20,15 @@ function tier(small) {
 }
 
 export async function boot(app, gl, ready) {
-  const canvas = $('view'), q = app.q = tier(app.small), { sheet, still, deck } = app, physics = loadPhysics('vendor/rapier.wasm.gz'); physics.catch(() => {});       // asked for first: it is the longest wait
-  const r = app.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: true, stencil: false }); r.autoClear = false; r.setPixelRatio(1); r.info.autoReset = false; r.debug.checkShaderErrors = !!window.app;       // asking for the errors makes everybody wait, so only under ?debug
+  let gone = false; const canvas = $('view'), early = e => { e.preventDefault(); gone = true; }, q = app.q = tier(app.small), { sheet, still, deck } = app, physics = loadPhysics('vendor/rapier.wasm.gz'); physics.catch(() => {});       // asked for first: it is the longest wait
+  canvas.addEventListener('webglcontextlost', early); const r = app.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: true, stencil: false }); r.autoClear = false; r.setPixelRatio(1); r.info.autoReset = false; r.debug.checkShaderErrors = !!window.app;       // asking for the errors makes everybody wait, so only under ?debug
   const street = app.street = new Street(r, q); await street.load();
   U.uMirror.value = street.mirror.texture; const post = app.post = new Post(r, q), lights = app.lights = new Lights(street.meta);
   // a ring of pressure in the air, seen on the glass of the camera
   app.wave = (x, y, z, s = 1) => { if (still) return; const p = tmp.set(x, y, z).project(app.walk.cam), w = post.waves.reduce((a, b) => b.w < a.w ? b : a); if (p.z < 1) w.set(p.x * .5 + .5, p.y * .5 + .5, .02, s); app.walk.shake = Math.max(app.walk.shake || 0, s * .7); };
   lights.still = still; await physics; street.paint(); app.time = new Time(); const stops = await load();
   const was = app.walk, walk = new Walk(app.sections, still); was.dispose(); Object.assign(walk, { tween: was.tween, heading: was.heading, moved: was.moved, k: was.k, arrived: was.arrived }); app.walk = walk; app.stops = stops;
-  const cast = app.cast = new Cast(app), door = app.door = new Door(street, post); for (const s of app.stops) s.setup?.(app); app.time.start(); app.ink = new Ink(r, 8, 8);
+  const cast = app.cast = new Cast(app), door = app.door = new Door(street, post); for (const s of app.stops) s.setup?.(app); app.time.start(); app.t = app.time.t; app.ink = new Ink(r, 8, 8);
   let scale = 1, stale = false; const size = () => {
     stale = false; const W = innerWidth, H = $('street').clientHeight, b = sheet.el.getBoundingClientRect(), side = b.width < W * .75 && b.left > W * .3, k = Math.min(q.dpr, Math.sqrt(q.pixels / (W * H))) * scale;
     walk.layout(W, H, side ? [0, 0, b.left + 6, H] : [0, 0, W, b.top + 8]); const w = Math.round(W * k), h = Math.round(H * k); r.setSize(w, h, false); post.size(w, h); street.size(w, h);
@@ -39,6 +39,8 @@ export async function boot(app, gl, ready) {
   for (const [s, c] of [[street.scene, walk.cam], [door.scene, walk.cam], ...[post.down, post.up, post.final, app.ink.s].map(x => [x.sc, walk.cam])]) await r.compileAsync(s, c);
 
   street.painted.then(() => { app.painted = true; }); setInterval(() => { if (!app.painted) street.touch(); }, 400);
+  // the chip was taken away while all this was being built: what it held is made again, or there is no street
+  for (let i = 0; i < 50 && gl.isContextLost(); i++) await new Promise(f => setTimeout(f, 100)); canvas.removeEventListener('webglcontextlost', early); if (gl.isContextLost()) throw new Error('the graphics chip went away'); if (gone) street.revive();
   input(app, canvas);
 
   // ---------------------------------------------------------------- every frame
@@ -58,7 +60,7 @@ export async function boot(app, gl, ready) {
   }
   function frame(dt, now) {
     r.info.reset(); walk.tram = walk.k > .8 ? app.cast.tram.pose3(app.t || 0) : null; walk.tick(dt, app.pointer); const time = app.time; time.tick(dt); const t = app.t = time.t + time.acc, k = walk.k;
-    const at = walk.at; if (at !== here) { app.stops[here]?.leave?.(); if (here === 0 && scale < 1) meter.again(); here = app.here = at; app.stops[here]?.enter?.(); deck.mood(); } sheet.show(walk.bound);
+    const at = walk.at; if (at !== here) { app.stops[here]?.leave?.(); if (here === 0 && scale < 1) meter.again(); here = app.here = at; app.stops[here]?.enter?.(); if (app.over?.i === here) app.stops[here]?.consider?.(app.over.name); deck.mood(); } sheet.show(walk.bound);
     const w = app.next; if (w) { if (at === w.i && Math.abs(k - w.i) < .03 && frames > 4) { app.next = null; w.b.classList.remove('sure'); app.stops[w.i].act?.(w.name, w.b); } else if (!walk.tween && walk.bound !== w.i) { app.next = null; w.b.classList.remove('sure'); } }
     app.stops.forEach((s, i) => s.tick?.(dt, t, i === here)); for (const [i, v] of time.hits) app.hit?.(i, v);
     walk.shake = Math.max(0, (walk.shake || 0) - dt * 1.6); post.u.uShake.value = still ? 0 : walk.shake ** 2; for (const w of post.waves) if (w.w > 0) { w.z += dt * 1.5; w.w = Math.max(0, w.w - dt * 1.15); }

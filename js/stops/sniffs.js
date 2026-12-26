@@ -4,7 +4,7 @@ let app; const last = w => app.log.findLast(e => e.what === w), hm = d => app.cl
 export default {
   setup(a) { app = a; a.street.pool('fish', 30, .3); this.n = null; },
   act(n) {
-    this.n = n; this.t0 = app.t; app.tick('sniffs'); app.play('paper', {}); app.play('pen2', { delay: .2 }); let s; const b = last('shove'), d = last('door');
+    this.n = n; this.t0 = app.t; app.tick('sniffs'); app.note('sniff', { n }); app.play('paper', {}); app.play('pen2', { delay: .2 }); let s; const b = last('shove'), d = last('door');
     if (n === 'box') s = b ? `${hm(b.at)}. Pushed from ${b.from} metres by someone who never touched it. That was you.` : 'Nobody has moved it all night. It smells of patience.';
     if (n === 'handle') s = d ? (d.loud ? `Left-hand door, ${hm(d.at)}. Warm palm, no hesitation.` : `Right-hand door, ${hm(d.at)}. Somebody quiet.`) : 'No prints. You came in without touching it.';
     if (n === 'fish') s = 'Tai O, Tuesday, a bad morning. It has not moved since and does not wish to discuss it.';

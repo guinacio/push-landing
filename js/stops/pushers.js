@@ -19,7 +19,7 @@ export default {
   },
   // anyone in the street will do: they get the next thought you have not had yet
   aim(ray) { hand(onWall(ray, -5, -34.5, -24, .2, 8.5)); }, tap(ray) { if (onWall(ray, -5, -36, -23, 0, 9)) { const n = Object.keys(SAY).find(k => !this.used.includes(k)) || Object.keys(SAY)[this.used.length % 3]; this.act(n); } }, leave() { hand(); this.maybe = null; },
-  forget() { this.used = []; this.until = 0; this.show('idle'); },
+  forget() { this.used = []; this.until = this.all = 0; this.next = this.maybe = null; app.cast.crowd.forget(); this.show('idle'); },
   consider(n) { this.maybe = n; if (n) app.time.redrawn++; },
   before(t2, v) { app.cast.crowd.maybe = this.maybe && !v.past && app.walk.bound === 3 ? { t: t2 - 4, kind: this.maybe } : null; }, tick() { app.cast.crowd.maybe = null; if (this.until && app.t > this.until) { this.until = 0; this.show('idle'); } if (this.next && app.t > this.next[0]) { app.say('pushers', this.next[1]); this.next = this.all === 1 ? [app.t + 5, 'All three. We thought you might. It is why there were three.'] : null; if (this.all) this.all = 2; } },
   act(n) {

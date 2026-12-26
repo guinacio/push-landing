@@ -98,7 +98,7 @@ export class People {
     F[35] = reach(1, TL, PL, F, 16); F[39] = reach(-1, TR, PR, F, 20);
     // where the hands ended up, for whatever they hold
     const c = cos(s.yaw), n = sin(s.yaw), y = s.sit ? s.y - (B.hip - .10) * h : s.y + (hip - B.hip) * h; F[0] = s.x; F[1] = y; F[2] = s.z; F[3] = s.yaw;
-    const out = (H, X) => { o3[0] = H[0]; o3[1] = H[1] - B.spine; o3[2] = H[2]; const p = spin(qT, o3); p[1] += B.spine; X[0] = s.x + (p[0] * c + p[2] * n) * h; X[1] = y + p[1] * h; X[2] = s.z + (p[2] * c - p[0] * n) * h; }; if (up !== undefined) out(TL, this.hand); if (s.pose === 'pull') out(TR, this.pull);
+    const out = (H, X) => { o3[0] = H[0]; o3[1] = H[1] - B.spine; o3[2] = H[2]; const p = spin(qT, o3); p[1] += B.spine; X[0] = s.x + (p[0] * c + p[2] * n) * h; X[1] = y + p[1] * h; X[2] = s.z + (p[2] * c - p[0] * n) * h; }; if (up !== undefined) out(TL, this.hand); if (who.cart) out(s.pose === 'pull' ? TR : POSES.pull.R[0], this.pull);
     F.set(who.A, 4); F[7] = h; F.set(who.B, 8); F[11] = who.skin ?? .3; F[12] = s.red || 0; F[13] = s.lamp || 0; F[14] = i; F[15] = ((who.has || 0) & ~(P?.has ? 0 : HAS.held) & ~(up !== undefined ? HAS.bagL : 0) | (w > .5 ? P?.has || 0 : 0)) + ((who.hair || 0) << 4) + ((who.acc || 0) << 6); F[40] = who.head || 1; F[41] = .02 * slow; F[42] = -.10 * step * walk * v; F[43] = who.pat || 0;
     L.b.array.set(F, L.n++ * FLOATS); this.total++; return true;
   }

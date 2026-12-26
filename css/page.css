@@ -174,8 +174,9 @@ h1,h2,p{margin:0}
 @media (min-aspect-ratio:1/1) and (max-height:380px){:root{--rows:5}}
 @media (min-aspect-ratio:1/1) and (max-height:345px){:root{--rows:3}}
 /* a high contrast theme paints its own colours; what is drawn has to stay readable on them */
-@media (forced-colors:active){.sheet{border:1px solid CanvasText}#drawing,#poster{forced-color-adjust:none}#drawing{background:var(--paper)}.map a[aria-current]{forced-color-adjust:none}.sound [aria-pressed=true]{text-decoration:underline}.act path,.sound path{stroke:ButtonText}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
+@media (forced-colors:active){.sheet{border:1px solid CanvasText}#drawing,#poster{forced-color-adjust:none}#drawing{background:var(--paper)}.map a[aria-current]{forced-color-adjust:none}.map a.done::after{forced-color-adjust:none;background:Highlight}.sound [aria-pressed=true]{text-decoration:underline}.act path,.sound path{stroke:ButtonText}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.thread input::-webkit-slider-thumb{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.thread input::-moz-range-thumb{animation:none!important}}      /* apart: one of the two is unknown to every browser, and takes its whole rule with it */
 
 /* ---------- the picture edition: no WebGL ---------- */
 .flat #view{display:none}

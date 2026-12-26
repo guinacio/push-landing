@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id), root = document.documentElement, as
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, sections = IDS.map($), sheet = new Sheet(IDS);
 
 const app = {
-  sheet, sections, still, walk: new Scroll(sections, still), here: 0, stops: [], log: [], done: new Set(), sound: null, next: null,
+  sheet, sections, still, walk: new Scroll(sections, still), here: 0, stops: [], log: [], done: new Set(), sound: null, next: null, over: null,        // over: the ringed word under the pointer or the focus, even if its shop is not reached yet
   small: matchMedia('(max-width: 860px), (pointer: coarse)').matches,
   // every act of yours is remembered, with the time in Hong Kong
   note(what, data = {}) { this.log.push({ what, at: new Date(), ...data }); return this.log.at(-1); },
@@ -32,15 +32,16 @@ document.querySelectorAll('.words .act[data-act], #push, #gently').forEach(b => 
   const i = IDS.indexOf(b.closest('.words').dataset.stop), name = b.dataset.act || b.id, stop = () => app.here === i ? app.stops[i] : null, hold = d => stop()?.hold?.(name, d);
   b.addEventListener('click', e => { app.follow = e.detail === 0; app.do(i, name, b); });
   b.addEventListener('pointerdown', e => { hold(true); b.setPointerCapture?.(e.pointerId); }); for (const e of ['pointerup', 'pointercancel', 'blur']) b.addEventListener(e, () => hold(false)); b.addEventListener('keydown', e => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) hold(true); }); b.addEventListener('keyup', () => hold(false)); b.addEventListener('contextmenu', e => e.preventDefault());
-  for (const e of ['pointerenter', 'focus']) b.addEventListener(e, () => stop()?.consider?.(name)); for (const e of ['pointerleave', 'blur']) b.addEventListener(e, () => stop()?.consider?.(null));
+  for (const e of ['pointerenter', 'focus']) b.addEventListener(e, () => { if (e === 'focus' && !b.matches(':focus-visible')) return; app.over = { i, name }; stop()?.consider?.(name); });      // a window that is given back its focus is not a thought
+  for (const e of ['pointerleave', 'blur']) b.addEventListener(e, () => { if (app.over?.i === i && app.over.name === name) app.over = null; stop()?.consider?.(null); });
 });
 sheet.links.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); app.follow = e.detail === 0; app.walk.goto(i + 1); }));
-app.walk.arrived = i => { if (app.follow) sheet.focus(i); app.follow = false; };       // whoever came by keyboard is put down at the heading
+app.walk.arrived = i => { if (app.follow) { sheet.show(i); sheet.focus(i); } app.follow = false; };       // whoever came by keyboard is put down at the heading
 
 const pictures = app.pictures = new Pictures(app);
 // after the first paint: the ear, then the street. A context that a processor would have to fake is worse than the pictures.
 requestAnimationFrame(() => setTimeout(async () => {
-  import('./sound.js').then(m => { app.sound = new m.Sound({ base: 'assets/audio/', rate: app.small ? 32000 : 0 }); if (app.next?.name === 'push') app.sound.unlock(); deck.arrive(); }).catch(e => console.warn('sound', e.message));
+  again(() => import('./sound.js')).then(m => { app.sound = new m.Sound({ base: 'assets/audio/', rate: app.small ? 32000 : 0 }); if (app.next?.name === 'push') app.sound.unlock(); deck.arrive(); }).catch(e => { console.warn('sound', e.message); deck.lost(); });
   if (ask.has('pictures')) return pictures.stay('asked for');
   try {
     const gl = $('view').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); if (!gl) throw new Error('no WebGL 2');
