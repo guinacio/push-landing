@@ -1,12 +1,13 @@
 """Flatten the outlines of every character used on the street's signs to polylines (em units).
-uv run --no-project --with fonttools python tools/glyphs.py <fontdir> <out.json>"""
+uv run --no-project --with fonttools --with skia-pathops python tools/glyphs.py <fontdir> <out.json>"""
 import json, sys, math
+import pathops
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 CJK = ("推睇搬遮聞換嗌補抹先見錶行四方屋入腦銷無影廠香海味百變找大聲卡拉天衣洋服痕乾洗秒冰室遲早押聽日"
-       "旅館知跌打時酒樓慢粥麵街望右左藥房通渠冷氣麻雀公司租此位招茶餐廳燒臘金牙醫習理髮糖水士多夜")
+       "旅館知跌打時酒樓慢粥麵街望右左藥房通渠冷氣麻雀公司租此位招茶餐廳燒臘金牙醫習理髮糖水士多夜未卜桑拿")
 LAT = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&.,'-/ "
 SETS = {  # name: (file, wght or None, characters)
     "lub": ("lubrifont.ttf", None, CJK + LAT), "gor": ("goround.ttf", 800, CJK + LAT),
@@ -62,7 +63,9 @@ for name, (file, w, chars) in SETS.items():
     d = {}
     for ch in dict.fromkeys(chars):
         if ord(ch) not in cm: print(name, "lacks", ch); continue
-        g = cm[ord(ch)]; pen = DecomposingRecordingPen(gs); gs[g].draw(pen)
+        g = cm[ord(ch)]; pen = DecomposingRecordingPen(None)
+        # these fonts build a character from overlapping strokes; a sign bender follows the outside of the whole thing
+        one = pathops.Path(); gs[g].draw(one.getPen(glyphSet=gs)); one.simplify(fix_winding=True); one.draw(pen)
         cs = [[(round(x, 4), round(y, 4)) for x, y in simp(c)] for c in flat(pen.value, upm)]
         d[ch] = {"a": round(gs[g].width / upm, 4), "c": [c for c in cs if len(c) > 2]}
     res[name] = d

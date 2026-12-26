@@ -146,7 +146,7 @@ def run(WORK, OUT, meshes, SIZE, QUICK, NOBAKE):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = pim; nt.nodes.active = t
     for s in strips: s.data.materials.append(pm)
 
-    S = 48 if QUICK else 1024
+    S = int(os.environ.get("SAMPLES", 48 if QUICK else 1024))      # SAMPLES=160 is enough to look at
     for tag, off in (("on", False), ("off", True)):
         t0 = time.time(); set_off(off)
         bake([obs["ground"], obs["walls"]], S if not off else max(32, S // 2)); np.save(f"{WORK}/bake/lm_{tag}.npy", grab(lm))

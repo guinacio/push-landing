@@ -110,23 +110,25 @@ def blade(s, y, z, text, font, panel, tube, trim, sid, w=1.15, size=None, painte
 def pawn(s, y, z, sid):
     """Pawnbrokers' sign: a bat above, a coin below. The bat is luck, the coin is what it costs."""
     cx = s * (XF - 1.75); SIGNS.append([sid, [cx, z, -y], [.9, .5, .15], 5.5])
-    bat = []
-    n = 40
-    for k in range(n + 1):
-        t = -1 + 2 * k / n; bat.append((1.35 * t, 0.85 + 0.30 * math.cos(t * math.pi * 1.5) * (1 - .25 * abs(t)) - .10 * abs(t)))
-    for k in range(n + 1):
-        t = 1 - 2 * k / n; bat.append((1.35 * t * .98, 0.28 + 0.16 * abs(math.sin(t * math.pi * 1.5)) + .12 * abs(t)))
+    def smooth(P, n=5):       # through the points, round the corners
+        out = []
+        for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+            for k in range(n):
+                t = k / n; out.append(tuple(.5 * (2*b[i] + (c[i] - a[i])*t + (2*a[i] - 5*b[i] + 4*c[i] - d[i])*t*t + (3*b[i] - a[i] - 3*c[i] + d[i])*t**3) for i in (0, 1)))
+        return out
+    wing = [(-.12, 1.26), (0, 1.20), (.12, 1.26), (.40, 1.30), (.72, 1.16), (1.02, 1.14), (1.30, 1.30), (1.52, 1.18), (1.56, .92), (1.38, .74), (1.20, .80), (1.02, .62), (.78, .56), (.62, .64), (.40, .46), (0, .40), (-.40, .46)]
+    half = smooth(wing); bat = half + [(-x, v) for x, v in reversed(half) if x > 1e-6]
     coin = [(1.02 * math.cos(q), -0.72 + 1.02 * math.sin(q)) for q in [math.tau * k / 28 for k in range(28)]]
     walls_poly = lambda pts, col: None
     for i, a in enumerate(faces_y(cx, y, z, 0.22)):
-        for shape, col in ((bat, (.05, .20, .10)), (coin, (.35, .03, .03))):
+        for shape, col in ((bat, (.03, .16, .08)), (coin, (.34, .03, .03))):
             walls.fill([shape], lambda x, v: a(x, v, 0), col=col, emit=.12, sid=sid)
         for pts, col, k in ((bat, GREEN, 1.0), (coin, RED, 1.0)):
             neon.tube([a(x, v, .05) for x, v in pts], .024, col=col, emit=1, closed=True, sid=sid)
             mx, mv = sum(p[0] for p in pts)/len(pts), sum(p[1] for p in pts)/len(pts)
             neon.tube([a(mx + (x-mx)*.92, mv + (v-mv)*.90, .05) for x, v in pts], .014, col=col, emit=1, closed=True, sid=sid)
         glyph_tubes("押", "sun", 1.15, lambda x, v, o=0: a(x, v - .70, o), YELLOW, sid, painted=(1, .85, .4), r=.024)
-        glyph_tubes("遲早", "sun", .42, lambda x, v, o=0: a(x, v + .62, o), WARM, sid, r=.013)
+        glyph_tubes("遲早", "sun", .42, lambda x, v, o=0: a(x, v + .86, o), WARM, sid, r=.011)
     walls.tube([(s * XF, y, z + 1.0), (cx + s * 1.0, y, z + 1.0)], 0.04, col=(.16, .16, .16))
     walls.tube([(s * XF, y, z + 3), (cx - s * .6, y, z + 1.1)], 0.014, col=(.15, .15, .15), sides=3)
 
@@ -320,11 +322,13 @@ def build_shops():
     # 5 Sniffs, left
     f = lot(-1, 49, 5, 4, seed=13)
     shell(f, "seafood", 4, 5, emit=1.2, rng=1.5, back=2.3, strip=(1, .75, .4))
+    TRAY = [(.012, .165), (.178, .302), (.312, .438), (.445, .565), (.585, .78)]      # shrimp, scallops, mushrooms, fish maw, fish: each tray holds what its card says
+    TAG = [(850, 0), (850, 140), (0, 900), (200, 900), (850, 280)]
     for q in range(5):       # trays that spill onto the pavement
         h = -2.45 + q * 1.22
-        walls.quad(f(h - .55, .62, -1.15), f(h + .55, .62, -1.15), f(h + .55, .95, -.2), f(h - .55, .95, -.2), mat="seafood", uv=(.04 + q*.19, .02, .20 + q*.19, .20), emit=.35, sid=5)
+        walls.quad(f(h - .55, .62, -1.15), f(h + .55, .62, -1.15), f(h + .55, .95, -.2), f(h - .55, .95, -.2), mat="seafood", uv=(TRAY[q][0], .10, TRAY[q][1], .225), emit=.35, sid=5)
         fbox(walls, f, h - .57, h + .57, .50, .66, -1.2, -1.14, col=(.40, .26, .14)); fbox(walls, f, h - .5, h + .5, KH, .55, -1.05, -.2, col=(.75, .73, .70))
-        if q < 3: fbox(walls, f, h - .02, h + .38, .98, 1.27, -.22, -.21, faces="fk", mat="misc", uv=(850/1024, 1 - (q*140 + 130)/1024, 1, 1 - q*140/1024), emit=.4, sid=5)
+        x, y = TAG[q]; fbox(walls, f, h - .02, h + .38, .98, 1.27, -.22, -.21, faces="fk", mat="misc", uv=(x/1024, 1 - (y + 124)/1024, (x + 174)/1024, 1 - y/1024), emit=.4, sid=5)
     for h in (-1.6, .4, 2.2): # red market lamps
         fcyl(walls, f, (h, 2.10, -.75), (h, 2.32, -.75), .24, r2=.06, sides=12, col=(.9, .06, .04), emit=.9, sid=5)
         fcyl(walls, f, (h, 2.06, -.75), (h, 2.14, -.75), .06, sides=6, col=(1, .8, .5), emit=8, sid=5, cap=True)
@@ -404,9 +408,9 @@ def build_signs():
     blade(-1, 58.6, 6.2, "藥房", "hei", (.02, .13, .07), GREEN, WHITE, 35, w=1.1)
     blade(1, 68.6, 10.9, "酒樓", "lub", (.18, .02, .03), WARM, PINK, 36, w=1.5, reach=1.0)
     blade(-1, 78.4, 11.0, "夜茶", "sun", (.03, .10, .08), GREEN, YELLOW, 37, w=1.5, reach=.9)
-    across(71.4, 13.0, "先見先知", "hei", .95, .8, 4.6, 1.6, (.03, .03, .14), BLUE, WHITE, 38)
+    across(71.4, 13.0, "未卜先知", "hei", .95, .8, 4.6, 1.6, (.03, .03, .14), BLUE, WHITE, 38)
     blade(1, 78.8, 6.1, "補習", "gor", (.16, .10, .01), YELLOW, GREEN, 39, w=1.05)
-    blade(-1, 89.2, 6.4, "通渠", "lub", (.02, .06, .16), CYAN, WHITE, 40, w=1.05)
+    blade(-1, 89.2, 6.4, "桑拿", "gor", (.02, .06, .16), CYAN, WHITE, 40, w=1.05)
 
 def build_ground():
     for k in range(-1, 12):

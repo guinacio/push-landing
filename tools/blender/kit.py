@@ -130,13 +130,20 @@ class Mesh:
 
     def fill(self, contours, at, mat="white", col=(1, 1, 1), emit=0.0, sid=0):
         """Flat filled glyph. `at` maps (x, y) in glyph space to a world point."""
+        if not contours: return
         loops = [[Vector((x, y, 0)) for x, y in c] for c in contours]
         flat = [p for l in loops for p in l]
+        x0, y0 = min(p.x for p in flat), min(p.y for p in flat); w, h = max(p.x for p in flat) - x0, max(p.y for p in flat) - y0
+        first, st, lm = self.n, [], self.lm; self.lm = False      # one light patch for the whole shape: a patch per sliver catches nothing
         for t in tessellate_polygon(loops):
             p = [flat[i] for i in t]
             if (p[1] - p[0]).cross(p[2] - p[0]).z < 0: p.reverse()
-            w = [Vector(at(q.x, q.y)) for q in p]
-            self.quad(w[0], w[1], w[2], w[2], mat=mat, col=col, emit=emit, sid=sid, dens=0.01)
+            a, b, c = [Vector(at(q.x, q.y)) for q in p]; n = self.n
+            self.quad(a, b, c, c, mat=mat, col=col, emit=emit, sid=sid)
+            if self.n > n: st += [((q.x - x0) / w, (q.y - y0) / h) for q in (*p, p[2])]
+        self.lm = lm
+        if lm and st:
+            o = Vector(at(x0, y0)); self.R.append((first, (Vector(at(x0 + w, y0)) - o).length, (Vector(at(x0, y0 + h)) - o).length, 16, st))
 
     def arrays(self):
         return dict(P=np.array(self.P, np.float32), N=np.array(self.N, np.float32), U=np.array(self.U, np.float32),
@@ -155,13 +162,13 @@ def pack(meshes, size, scale=1.0):
     """Shelf-pack every quad of every mesh into one lightmap. Returns uv1 per mesh."""
     rects = []
     for mi, m in enumerate(meshes):
-        for (i, w, h, d) in m.R:
-            pw, ph = max(2, round(w * d * scale)), max(2, round(h * d * scale))
-            rects.append((ph, pw, mi, i, False) if ph <= pw else (pw, ph, mi, i, True))
+        for (i, w, h, d, *st) in m.R:         # st: where each vertex sits in the patch, when it is more than one quad
+            least = 5 if st else 2; pw, ph = max(least, round(w * d * scale)), max(least, round(h * d * scale))
+            rects.append((ph, pw, mi, i, False, *st) if ph <= pw else (pw, ph, mi, i, True, *st))
     rects.sort(key=lambda r: (-r[0], -r[1]))
     uv = [np.zeros((m.n, 2), np.float32) for m in meshes]
     x = y = 1; shelf = 0
-    for (h, w, mi, i, rot) in rects:
+    for (h, w, mi, i, rot, *st) in rects:
         w = min(w, size - 2)
         if x + w + 1 > size: x, y, shelf = 1, y + shelf + 1, 0
         shelf = max(shelf, h)
@@ -169,7 +176,10 @@ def pack(meshes, size, scale=1.0):
         e = 0.5
         a = [(x + e, y + e), (x + w - e, y + e), (x + w - e, y + h - e), (x + e, y + h - e)]
         if rot: a = [a[0], a[3], a[2], a[1]]
-        for k in range(4): uv[mi][i + k] = (a[k][0] / size, a[k][1] / size)
+        if st:
+            for k, (s, t) in enumerate(st[0]): uv[mi][i + k] = [(a[0][q] + (a[1][q] - a[0][q]) * s + (a[3][q] - a[0][q]) * t) / size for q in (0, 1)]
+        else:
+            for k in range(4): uv[mi][i + k] = (a[k][0] / size, a[k][1] / size)
         x += w + 1
     return uv, (y + shelf) / size
 
