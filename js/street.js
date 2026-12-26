@@ -53,7 +53,7 @@ export class Street {
     this.neon = add(new THREE.Mesh(geometry(pack.neon), raw(S.neonVert, S.neonFrag, { uniforms: uv(pack.neon) })));
     this.ground = add(new THREE.Mesh(geometry(pack.ground), raw(S.groundVert, S.groundFrag, { uniforms: uv(pack.ground) })), 1);
     this.billPack = pack.billboard; this.lines = [['walls', this.walls], ['relief', this.relief], ['neon', this.neon]].map(([n, m]) => [alongZ(pack[n]), m.geometry]);
-    this.weather = new Rain(this); this.rain = this.weather.mesh; this.dry = this.weather.dry; this.scene.add(this.rain); this.#halos();
+    this.weather = new Rain(this); this.rain = this.weather.mesh; this.dry = this.weather.dry; this.scene.add(this.rain);
   }
 
   pool(name, cap, gloss = .1) {
@@ -100,13 +100,6 @@ export class Street {
       this.pictures++; return next();
     };
     this.touch = () => { if (dirty) { dirty = false; bind(); gl.generateMipmap(P); this.r.resetState(); } };
-  }
-
-  #halos() {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0]), 3)); g.setIndex([0,1,2,0,2,3]);
-    const L = this.meta.signs, a = [], k = []; for (const [sid, p, c, s] of L) { a.push(...p, s); k.push(...c, sid); }
-    g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.setAttribute('iK', new THREE.InstancedBufferAttribute(new Float32Array(k), 4)); g.instanceCount = L.length;
-    this.halo = new THREE.Mesh(g, raw(S.haloVert, S.haloFrag, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.halo.frustumCulled = false; this.halo.renderOrder = 5; this.scene.add(this.halo);
   }
 
   size(w, h) { const k = this.q.mirror; this.mirror.setSize(Math.max(64, Math.round(w * k)), Math.max(64, Math.round(h * k))); }

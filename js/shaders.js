@@ -248,12 +248,6 @@ const LAND = /* glsl */`void land(vec3 p, bool there){ float T = .30 + .45 * iR.
 `;
 export const wetVert = DROP + /* glsl */`in vec3 position; in vec4 iR, iP, iQ, iC, iF; ${LAND}
 void main(){ vec3 l = position * iP.w; l.xz *= iC.w; l.y -= (1. - iC.w) * length(position.xz) * .9; land(rot(iQ, l) + iP.xyz, iC.w > .5 && iF.z < .5); }`;
-// glow: a soft card behind each sign, because wet air is never clear
-export const haloVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; in vec4 iA; in vec4 iK; out vec2 q; out vec3 c;
-void main(){ q = position.xy * 2.; float s = max(uSign[int(iK.w)], 0.); c = iK.rgb * s; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-  float d = distance(iA.xyz, uCam); c *= smoothstep(1.5, 9., d) * exp(-d * .012); gl_Position = projectionMatrix * viewMatrix * vec4(iA.xyz + (r * position.x + u * position.y) * iA.w, 1.); }`;
-export const haloFrag = FHEAD + /* glsl */`in vec2 q; in vec3 c; void main(){ if (uInk > .5) discard; float d = 1. - min(1., length(q)); o0 = vec4(c * d * d * d * .26 * (1. + uBeat * 1.4), 0.); o1 = vec4(0.); }`;
-
 export const skyVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; out vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`;
 export const skyFrag = FHEAD + /* glsl */`in vec3 d; void main(){ vec3 n = normalize(d); if (uInk > .5) { o0 = vec4(.5, .5, .5, 0.); o1 = vec4(400., 1., 0., 0.); return; }
   float h = max(n.y, 0.), c = noise(n.xz / (h + .25) * 1.4 + uT * .01) * .6 + noise(n.xz / (h + .25) * 3.7 - uT * .013) * .4;

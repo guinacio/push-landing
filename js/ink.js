@@ -51,11 +51,11 @@ export class Ink {
   resize(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); this.u.uPx.value.set(1 / w, 1 / h); }
   // draw `scene` as it is posed right now into the corner of the main canvas and lift it off onto `ctx`
   draw(street, cam, ctx) {
-    const r = this.r; U.uInk.value = 1; street.rain.visible = street.halo.visible = false; if (street.shadow) street.shadow.m.visible = false;
+    const r = this.r; U.uInk.value = 1; street.rain.visible = false; if (street.shadow) street.shadow.m.visible = false;
     const G = street.scene.children.filter(o => o.userData.glass); for (const o of G) { o.material.blending = THREE.NoBlending; o.material.depthWrite = true; }
     street.see(cam); r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(street.scene, cam);
     for (const o of G) { o.material.blending = THREE.CustomBlending; o.material.depthWrite = false; }
-    U.uInk.value = 0; street.rain.visible = street.halo.visible = true; if (street.shadow) street.shadow.m.visible = true;
+    U.uInk.value = 0; street.rain.visible = true; if (street.shadow) street.shadow.m.visible = true;
     r.setRenderTarget(null); const pr = r.getPixelRatio(); r.setViewport(0, 0, this.w / pr, this.h / pr); r.setScissor(0, 0, this.w / pr, this.h / pr); r.setScissorTest(true); r.clear(); this.s.render(r); r.setScissorTest(false);
     const c = ctx.canvas, e = r.domElement; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(e, 0, e.height - this.h, this.w, this.h, 0, 0, c.width, c.height);
   }
