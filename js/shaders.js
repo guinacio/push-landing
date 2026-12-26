@@ -139,7 +139,7 @@ void main(){ vec3 alb = vC.rgb * (vK > .5 ? texture(uTex, vec3(vUv, vK)).rgb : v
 // jC = size of the head, swing of what hangs from the hands (across, along), pattern of the cloth
 export const BONE = { hip: .905, knee: .490, ankle: .085, spine: .98, neck: 1.470, sho: [.172, 1.372], up: .275, fore: .245, grip: .062, out: 22 * Math.PI / 180 };
 export const personVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix;
-in vec4 aP, aN, aC, iP, iA, iB, iF, jL, jR, jT, jH, jA, jB, jC; out vec3 vW, vN, vL, vR; out vec4 vC, vF; flat out float vId; flat out vec4 vM;
+in vec4 aP, aN, aC, iP, iA, iB, iF, jL, jR, jT, jH, jA, jB, jC; out vec3 vW, vN, vL, vR; out vec4 vC, vF; flat out float vId; flat out vec4 vM; out vec4 vS;
 vec3 oct(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return normalize(n); }
 ` + PROBE + /* glsl */`
 vec2 turn(vec2 q, float a){ float c = cos(a), s = sin(a); return vec2(q.x * c + q.y * s, q.y * c - q.x * s); }          // (y, z): positive swings what hangs down forward
@@ -162,24 +162,31 @@ void main(){ vec3 p = aP.xyz, n = oct(aN.xy); int b = int(aP.w + .5), m = int(aC
   float c = cos(iP.w), s = sin(iP.w); p *= iA.w; p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) + iP.xyz; n = normalize(vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s));
   // skin: from porcelain to a life outdoors
   vec3 skin = mix(vec3(.60, .41, .315), vec3(.33, .195, .125), iB.w); int h = (bits >> 4) & 3, g = (bits >> 6) & 7;
-  vec3 alb = m == 1 || m == 6 ? iA.rgb : m == 2 ? iB.rgb : m == 3 ? skin : m == 4 ? HAIR[h] : m == 5 ? ACCENT[g] : vec3(1.);
+  bool top = m == 1 || m >= 8; vec3 alb = top || m == 6 ? iA.rgb : m == 2 ? iB.rgb : m == 3 ? skin : m == 4 ? HAIR[h] : m == 5 ? ACCENT[g] : vec3(1.);
   vW = p; vN = n; vR = rest; vC = vec4(aC.rgb * alb, m == 7 ? 1. : 0.); vF = iF; vId = fract(iF.z * .29 + float(m) * .043 + .07); vL = uInk > .5 ? vec3(0.) : probe(p, n);
-  // shine of it, how much light comes through, pattern and its scale
-  vM = vec4(m == 6 ? .75 : m == 4 ? .32 : m == 3 ? .20 : .10, m == 6 ? .55 : m == 3 ? .18 : m == 1 ? .10 : 0., m == 1 ? jC.w : 0., 0.);
+  // shine of it, how much light comes through, pattern, whether it goes round an arm; skin and the cut of what shows it
+  vM = vec4(m == 6 ? .75 : m == 4 ? .32 : m == 3 ? .20 : .10, m == 6 ? .55 : m == 3 ? .18 : top ? .10 : 0., top ? jC.w : 0., b == 3 || b == 4 ? 1. : 0.); vS = vec4(skin * aC.rgb, b == 0 && m >= 8 ? float(m) - 7. : 0.);
   gl_Position = gone ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 export const personFrag = FHEAD + /* glsl */`
-in vec3 vW, vN, vL, vR; in vec4 vC, vF; flat in float vId; flat in vec4 vM;
+in vec3 vW, vN, vL, vR; in vec4 vC, vF; flat in float vId; flat in vec4 vM; in vec4 vS;
 // woven or printed: 1 stripes round, 2 a check, 3 small flowers, 4 pinstripe, 5 dots
-vec3 cloth(vec3 c, vec3 r, float k){ vec2 q = vec2(r.x + r.z * .6, r.y); vec3 pale = mix(c, vec3(.52, .50, .46), .72), deep = c * .30;
+vec3 cloth(vec3 c, vec3 r, float k, float arm){ vec2 q = vec2(arm > .5 ? atan(abs(r.x) - .172 - (1.372 - r.y) * .404, r.z) * .062 : atan(r.x, r.z) * .165, r.y); vec3 pale = mix(c, vec3(.52, .50, .46), .72), deep = c * .30;
   if (k < 1.5) return mix(c, dot(c, LUM) > .2 ? vec3(.055, .065, .11) : pale, smoothstep(.42, .5, abs(fract(q.y * 15.) - .5)) * step(abs(r.x), .3));
   if (k < 2.5) { vec2 g = smoothstep(.30, .34, abs(fract(q * 13.) - .5)); return mix(mix(c, deep, .45 * g.x), pale, .5 * g.y); }
   if (k < 3.5) { vec2 g = q * 23., i = floor(g); vec2 o = vec2(hash(i), hash(i + 7.)) * .5 + .25; float d = length(fract(g) - o), h = hash(i + 3.); return mix(c, h < .4 ? vec3(.50, .46, .40) : h < .7 ? vec3(.40, .07, .09) : vec3(.10, .20, .14), step(.25, h) * smoothstep(.27, .20, d)); }
   if (k < 4.5) return mix(c, vec3(.10, .13, .22), .55 * smoothstep(.40, .48, abs(fract(q.x * 48.) - .5)));
   vec2 g = q * 26.; g.x += .5 * floor(mod(g.y, 2.)); return mix(c, vec3(.55, .53, .48), smoothstep(.24, .17, length(fract(g) - .5))); }
-void main(){ vec3 alb = vC.rgb, n = normalize(vN), V = normalize(uCam - vW); float d = distance(vW, uCam);
-  if (uInk > .5) { ink(n, vId, vW, dot(alb, LUM) * 1.25, max(vF.x, 0.), max(-vF.x, 0.)); return; }
-  if (vM.z > .5) alb = mix(cloth(alb, vR, vM.z), alb, smoothstep(9., 17., d));
-  float fr = pow(clamp(1. - dot(n, V), 0., 1.), 4.); vec3 r = reflect(-V, n), L = vL;
+// how far inside the cloth, in metres: a scooped dress, a singlet, a blouse open at the neck
+float cut(vec3 r, float k){ float x = abs(r.x), up = r.y - 1.432, f = step(0., r.z);
+  if (k > 2.5) return min(1.445 - r.y, f > .5 ? (1.368 + x * 1.25 - r.y) * .62 : 1.);
+  vec2 e = k < 1.5 ? vec2(.086, mix(.050, .108, f)) : vec2(.066, mix(.075, .140, f)); float neck = up > 0. ? x - e.x : (length(vec2(x, up) / e) - 1.) * min(e.x, e.y);
+  return min(neck, k < 1.5 ? .121 + .40 * max(0., 1.385 - r.y) - x : .097 + .95 * max(0., 1.300 - r.y) - x); }
+void main(){ vec3 alb = vC.rgb, n = normalize(vN), V = normalize(uCam - vW); float d = distance(vW, uCam), bare = 0., hem = 0.;
+  if (vS.w > .5) { float c = cut(vR, vS.w), w = fwidth(c) * .7 + 1e-5; bare = smoothstep(w, -w, c); hem = (1. - bare) * smoothstep(.009 + w, .009 - w, c); }
+  if (uInk > .5) { alb = mix(alb * (1. - .5 * hem), vS.rgb, bare); ink(n, vId + .021 * step(.5, bare), vW, dot(alb, LUM) * 1.25, max(vF.x, 0.), max(-vF.x, 0.)); return; }
+  if (vM.z > .5) alb = mix(cloth(alb, vR, vM.z, vM.w), alb, smoothstep(9., 17., d));
+  alb = mix(alb * (1. - .28 * hem), vS.rgb, bare);
+  float fr = pow(clamp(1. - dot(n, V), 0., 1.), 4.) * smoothstep(-.8, .1, n.y); vec3 r = reflect(-V, n), L = vL;      // no sheen under a chin
   // under the lamps of a tram the street counts for less: warm, from above, and less of it lower down
   float lamp = vF.y; L = mix(L, L * .30 + vec3(1., .80, .50) * (.10 + .30 * max(0., n.y * .6 + .5) + .07 * max(0., dot(n, V))), lamp);
   float bands = pow(noise(vec2(r.z * 4.2 + vW.z * .5, r.y * 2.6 + r.x)), 3.) * 5. + smoothstep(.55, .95, r.y) * 1.4;
