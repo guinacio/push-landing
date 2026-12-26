@@ -18,7 +18,7 @@ export class Pictures {
   }
   draw(note) {
     const s = this.app.sheet, c = s.canvas; if (!this.ink) return; const w = c.clientWidth, h = c.clientHeight; if (s.w !== w || s.h !== h) s.size(); s.ctx.setTransform(1, 0, 0, 1, 0, 0); s.ctx.clearRect(0, 0, c.width, c.height); s.ctx.drawImage(this.ink, 0, 0, c.width, c.height);
-    if (note) s.write(note, 14, s.h - 14, 30);
+    if (note && document.fonts.check('30px Pen')) s.write(note, 14, s.h - 14, 30);
   }
   // when the street will be here, judged by how fast it has been coming so far; it never changes its mind upwards
   wait(now) {

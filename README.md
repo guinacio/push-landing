@@ -25,18 +25,28 @@ where they will be.
 
 | | |
 |---|---|
-| `js/main.js` | boot, the frame, input |
+| `js/main.js` | the page without the street: words, sheet, sound, and what you pressed too early |
+| `js/pictures.js` | the street in pictures: what you see first, and what stays if the live one cannot come |
+| `js/live.js` | the live street: boot, the frame, input |
 | `js/time.js` | the two physics worlds |
 | `js/street.js`, `js/shaders.js`, `js/post.js` | drawing the street |
 | `js/ink.js`, `js/sheet.js` | drawing the sheet |
-| `js/walk.js` | scroll to camera |
+| `js/scroll.js`, `js/walk.js` | scroll bar to street, street to camera |
 | `js/cast.js`, `js/crowd.js`, `js/lights.js` | what moves, what flickers |
 | `js/stops/` | one file per stop; the interface is at the top of `index.js` |
 | `js/sound.js`, `js/deck.js` | the score, the street's noise, your own tape, the film's score |
-| `js/flat.js` | the picture edition |
-| `tools/` | everything the assets were made with |
+| `tools/` | everything the assets were made with, and `check.py` |
 
 `PLAN.md` has the idea, the contracts and the sources for the facts.
+
+## Checking it
+
+`tools/check.py` drives the page in a real browser and tries every fault that was once found on it again: Push pressed
+too early, a box that must land where it was drawn, a lost graphics chip, no JavaScript, and so on.
+
+```
+uv run --no-project --with playwright python -X utf8 tools/check.py
+```
 
 ## Rebuilding the assets
 
