@@ -32,7 +32,7 @@ void main(){ if (uInk > .5) discard; vec2 m = uRect.xy + vUv * uRect.zw; vec2 s 
   vec2 slope = vec2(dFdx(run), dFdy(run)); c = mix(c, texture(tA, s - slope * .02).rgb * 1.1 + amb * .05 * clamp(slope.x - slope.y, 0., 1.), run * .8);
   float a = max(max(1. - clear, rim * .55) * (1. - run * .8), min(1., length(slope)) * .5);
   // a drop is a lens: the street stands on its head in it, so the lamps are at the bottom and the top is dark
-  for (int i = 0; i < 10; i++) { if (uDrop[i].z <= 0.) break; vec2 d = vec2(m.x / uTexel.x, (1. - m.y) / uTexel.y) - uDrop[i].xy; d.y *= d.y < 0. ? .50 : 1.; d /= uDrop[i].z; float l = length(d); if (l > 1.15) continue;
+  vec2 at = vec2(m.x, 1. - m.y) / uTexel; for (int i = 0; i < 10; i++) { if (uDrop[i].z <= 0.) break; vec2 d = at - uDrop[i].xy; if (abs(d.x) > 12.) continue; d.y *= d.y < 0. ? .50 : 1.; d /= uDrop[i].z; float l = length(d); if (l > 1.15) continue;
     float in1 = smoothstep(1.1, .82, l); vec3 b1 = texture(tA, s + vec2(-d.x, d.y) * .05 * (.4 + l)).rgb, b2 = texture(tB, vec2(s.x - d.x * .1, .70)).rgb; vec3 w = b1 * (.55 + .5 * d.y) + b2 * smoothstep(.1, .8, d.y) * smoothstep(1., .75, l) * .55; w *= 1. - .55 * smoothstep(.70, 1., l) * step(d.y, .3); w += (amb + .04) * smoothstep(.34, .0, length(d - vec2(-.32, -.35))) * .9;
     c = mix(c * a, w, in1) ; a = mix(a, 1., in1); c /= max(a, 1e-3); }
   a *= uFog; o0 = vec4(c * a, a); o1 = vec4(0.); }`;
