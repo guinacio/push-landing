@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Push 推, four seconds ahead</title>
+<meta name="description" content="An unofficial fan page for Push (2009): a wet Hong Kong street at night, and a sheet of paper that is four seconds ahead of it.">
+<meta name="theme-color" content="#0a0709">
+<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/text.woff2" crossorigin>
+<link rel="stylesheet" href="css/page.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.js","rapier":"./vendor/rapier.js"}}</script>
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<div class="street" id="street" aria-hidden="true">
+  <picture><source media="(max-aspect-ratio: 1/1)" srcset="assets/img/door-tall.webp"><img id="poster" src="assets/img/door.webp" alt="" width="1600" height="1000" fetchpriority="high"></picture>
+  <canvas id="view"></canvas>
+</div>
+
+<main>
+  <section class="stop" id="door" data-verb="推">
+    <div class="words">
+      <h1><span lang="zh-HK" class="verb">推</span> <span class="name">Push</span></h1>
+      <p>Every glass door in Hong Kong already has the title on it.</p>
+      <p>This sheet runs four seconds ahead of you. It has just drawn you walking out.</p>
+      <p class="acts"><button class="act" id="push" type="button">Push</button> <button class="act" id="gently" type="button">Push gently</button></p>
+      <p class="hint">Push lets the street in, noise and all. Gently keeps it silent.</p>
+    </div>
+  </section>
+
+  <section class="stop" id="watchers" data-verb="睇">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">睇</span> <span class="name">Watchers</span></h2>
+      <p>They see what happens next, and draw it, because nobody believes it said aloud. This sheet works the same way. Blue ink is how things are. <em class="red">Red ink is on its way.</em></p>
+      <p class="acts"><button class="act" data-act="tram" type="button">Call the tram</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="movers" data-verb="搬">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">搬</span> <span class="name">Movers</span></h2>
+      <p>They shift things without touching them, so naturally they went into removals. Aim at the boxes and hold your nerve. The sheet draws what you have decided, before you have done it.</p>
+      <p class="acts"><button class="act" data-act="shove" type="button">Push the stack</button> <button class="act quiet" data-act="stack" type="button">Stack it again</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="pushers" data-verb="推">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">推</span> <span class="name">Pushers</span></h2>
+      <p>The film is named after the ones who never move a thing. They leave a thought in your head and let you believe it grew there. Give the street one.</p>
+      <p class="acts"><button class="act" data-act="dry" type="button">It has stopped raining</button> <button class="act" data-act="queue" type="button">There is a queue</button> <button class="act" data-act="stove" type="button">You left the stove on</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="shadows" data-verb="遮">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">遮</span> <span class="name">Shadows</span></h2>
+      <p><span lang="zh-HK">遮</span> is Cantonese for umbrella. As a verb it means to cover, to hide from view. Shadows stock both. Hold one over anything and the sheet goes blank there. Watchers can’t draw what a Shadow is standing on.</p>
+      <p class="acts"><button class="act" data-act="open" type="button">Open an umbrella</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="sniffs" data-verb="聞">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">聞</span> <span class="name">Sniffs</span></h2>
+      <p>Hand them any object and they know where it has been and who had hold of it. Dried fish is excellent cover. <em class="brown">Brown ink is the past.</em></p>
+      <p class="acts"><button class="act" data-act="box" type="button">The box</button> <button class="act" data-act="handle" type="button">The door handle</button> <button class="act" data-act="fish" type="button">The fish</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="shifters" data-verb="換">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">換</span> <span class="name">Shifters</span></h2>
+      <p>They make one thing pass for another until you have paid for it. Here are five gold cats. Four of them are something else. The sheet draws what is really there.</p>
+      <p class="acts"><button class="act" data-act="buy" type="button">Buy the one on the left</button> <button class="act quiet" data-act="shuffle" type="button">Shuffle</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="bleeders" data-verb="嗌">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">嗌</span> <span class="name">Bleeders</span></h2>
+      <p>They scream and things come apart, glass first. A karaoke is perfect cover. In thirty years nobody has complained about the singing.</p>
+      <p class="acts"><button class="act" data-act="scream" type="button">Hold to scream</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="stitches" data-verb="補">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">補</span> <span class="name">Stitches</span></h2>
+      <p>They put you back the way you were, and it hurts about as much the second time. Pull the thread. The glass remembers where it goes.</p>
+      <p class="acts thread"><label for="thread">Thread</label><input id="thread" type="range" min="0" max="100" value="0" step="1"></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="wipers" data-verb="抹">
+    <div class="words">
+      <h2><span lang="zh-HK" class="verb">抹</span> <span class="name">Wipers</span></h2>
+      <p>They lift out a memory and press the crease flat. Dry cleaning, same day. The glass has steamed up again, and everything you did tonight is on it. Wipe.</p>
+      <p class="acts"><button class="act" data-act="wipe" type="button">Wipe it all</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="further" data-verb="望">
+    <div class="words">
+      <h2><span class="name">Further than four seconds</span></h2>
+      <p class="a">You have walked the whole street. Look back at it. The sheet can go further than four seconds, if you insist. Watchers tend not to.</p>
+      <p class="b">In 2011 the city counted about 120,000 signboards. By 2022, a survey nobody got to finish had found around 400 in neon.</p>
+      <p class="c">They shot the film in Hong Kong while the lights were on. It runs 111 minutes. For 111 minutes, all of this is still lit.</p>
+      <p class="acts"><button class="act" data-act="further" type="button">Look further</button></p>
+      <p class="say" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="stop" id="credits" data-verb="完">
+    <div class="words">
+      <h2><span class="name">Push, 2009</span></h2>
+      <p>Directed by Paul McGuigan from a script by David Bourla. Photographed by Peter Sova. Score by Neil Davidge. With Chris Evans, Dakota Fanning, Camilla Belle and Djimon Hounsou.</p>
+      <p>23% on Rotten Tomatoes. Nobody saw it coming.</p>
+      <p class="acts" id="listen"></p>
+      <p class="small">The film’s score plays from its composer’s channel, in YouTube’s player. Everything else here is our own: an unofficial fan page, made for love. The film belongs to its owners.</p>
+    </div>
+  </section>
+</main>
+
+<aside class="sheet" id="sheet" aria-label="The sheet">
+  <canvas id="drawing" role="img" aria-label="A ballpoint drawing of the street, four seconds from now"></canvas>
+  <div class="text" id="text"></div>
+  <nav class="map" id="map" aria-label="The street"></nav>
+  <div class="sound" id="sound" role="group" aria-label="Sound"></div>
+</aside>
+
+<noscript><p class="noscript">The street needs JavaScript. The words do not.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
