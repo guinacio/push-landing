@@ -53,6 +53,7 @@ h1,h2,p{margin:0}
 .words em{font-style:normal}.red{color:var(--red)}.brown{color:var(--brown)}
 .words .hint,.words .small{font-size:calc(var(--type)*.81);line-height:calc(var(--cell)*.77);color:#46524b}
 .words .acts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0 2px -8px}
+.words[data-stop=watchers] .acts{row-gap:11px}      /* three rings, two rows */
 .words .say{font:400 calc(var(--type)*1.75)/var(--cell) Pen,PenZh,cursive;color:var(--red);-webkit-text-stroke:.45px var(--red);min-height:var(--cell);margin-top:9px}
 .words .say:empty{min-height:0}
 .words[data-stop=sniffs] .say{color:var(--brown);-webkit-text-stroke-color:var(--brown)}
