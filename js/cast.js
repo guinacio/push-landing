@@ -2,7 +2,7 @@
 // `pose(t, paper)` puts all of it where it will be at time t. Called once for the street, once for the sheet.
 import { Crowd, Tram, TRAMS } from './crowd.js';
 //            x, y, z, facing
-const CAT = [null, [-3.75, .145, -13.4, 1.1], [5.55, .145, -16.3, -.9], [-5.3, .145, -32.6, .9], [5.25, .145, -36.2, -.7], [-3.95, .145, -50.6, -1.9], [5.75, .925, -57.75, -1.0, .95], [-4.35, .145, -71.6, .9], [-4.6, .145, -81.3, 1.2], [4.0, .145, -91.6, .1], [.95, .0, -94.6, -2.9], null];
+const CAT = [null, [-3.75, .145, -13.4, 1.1], [5.55, .145, -16.3, -.9], [-5.3, .145, -32.6, .9], [5.25, .145, -36.2, -.7], [-3.95, .145, -50.6, -1.9], [6.02, 1.0, -57.72, -1.0, .95], [-4.35, .145, -71.6, .9], [-4.6, .145, -81.3, 1.2], [4.0, .145, -91.6, .1], [.95, .0, -94.6, -2.9], null];
 export class Cast {
   constructor(app) {
     const { street, time, q } = app; this.app = app; this.street = street; this.crowd = new Crowd(q.small ? 24 : 40, q.small ? 9 : 14); this.tram = new Tram(); this.fixed = []; this.actors = [];

@@ -13,9 +13,9 @@ from mathutils.geometry import tessellate_polygon
 
 LAYERS = ["white", "mosaic", "concrete", "pavers", "asphalt", "shutter", "windows", "bills",
           "fascia1", "fascia2", "pier", "misc",
-          "watch", "movers", "office", "umbrella", "seafood", "money", "karaoke", "tailor", "laundry", "cafe"]
+          "watch", "movers", "office", "umbrella", "seafood", "money", "karaoke", "tailor", "laundry", "cafe", "trade"]
 L = {n: i for i, n in enumerate(LAYERS)}
-TILE = {"mosaic": 1.25, "concrete": 4.0, "pavers": 2.2, "asphalt": 4.0, "shutter": 2.4, "bills": 2.0, "white": 1.0}
+TILE = {"mosaic": 2.5, "concrete": 4.0, "pavers": 2.2, "asphalt": 4.0, "shutter": 2.4, "bills": 2.0, "white": 1.0}
 
 
 class Mesh:

@@ -10,7 +10,7 @@ import numpy as np
 from kit import LAYERS
 
 GEN = {**{n: "t-" + n for n in ("mosaic", "concrete", "pavers", "asphalt", "shutter", "windows", "bills")},
-       "fascia1": "s-fascia1", "fascia2": "s-fascia2", "pier": "s-pier", "misc": "s-misc",
+       "fascia1": "s-fascia1", "fascia2": "s-fascia2", "pier": "s-pier", "misc": "s-misc", "trade": "s-trade",
        **{n: "i-" + n for n in ("watch", "movers", "office", "umbrella", "seafood", "money", "karaoke", "tailor", "laundry", "cafe")}}
 # how bright things are as lamps, relative to how bright they look. A shop is a bigger lamp than its picture.
 GAIN = dict(relief=9.0, neon=30.0, walls=5.0, billboard=7.0, ground=0.0)

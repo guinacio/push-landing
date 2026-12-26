@@ -1,15 +1,16 @@
 """Sin Kin Street, built from code. See kit.py for conventions.
-blender -b -P tools/blender/street.py -- <workdir> <outdir> [--quick] [--nobake]"""
+blender -b -P tools/blender/street.py -- <workdir> <outdir> [--quick] [--nobake] [--props: only the things that move, three seconds]"""
 import sys, os, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
 from mathutils import Vector
 from kit import *
+import inside, clutter
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORK, OUT = ARGS[0], ARGS[1]
-QUICK, NOBAKE = "--quick" in ARGS, "--nobake" in ARGS
+QUICK, NOBAKE, PROPSONLY = "--quick" in ARGS, "--nobake" in ARGS, "--props" in ARGS
 GL = json.load(open(WORK + "/glyphs.json", encoding="utf8"))
 rnd = random.Random(44)
 
@@ -179,8 +180,7 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
             if rg.random() < .62:   # air conditioner, and the towel under it
                 x = hc + rg.choice([-.3, 0, .35]); zz = zb - .52
                 g = rg.uniform(.45, .8)
-                fbox(walls, f, x - .36, x + .36, zz, zz + .44, -.42, 0, col=(g, g, g * .93), mat="concrete")
-                for q in range(5): fq(walls, f, x - .30, x + .30, zz + .06 + q * .07, zz + .09 + q * .07, -.425, col=(.05, .05, .05), dens=2)
+                clutter.aircon(walls, f, x, zz, g * .9, k < 2)
                 fcyl(walls, f, (x + .30, zz, -.2), (x + .30, zz - 1.1, -.05), .012, sides=3, col=(.5, .5, .48))
             if cage:
                 D = .55
@@ -191,9 +191,8 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
                 walls.quad(f(a - .2, zt + .12, -D - .15), f(c + .2, zt + .12, -D - .15), f(c + .2, zt + .34, 0), f(a - .2, zt + .34, 0), mat="shutter", col=(.7, .85, .75))
                 for q in range(rg.randint(1, 3)):
                     hh = rg.uniform(a, c); rr = rg.uniform(.08, .13)
-                    fcyl(walls, f, (hh, zb - .10, -.3), (hh, zb + .12, -.3), rr, r2=rr * 1.2, sides=6, col=(.55, .25, .14))
-                    for t in range(5):
-                        an = rg.uniform(0, 6.28); walls.quad(f(hh, zb + .1, -.3), f(hh + .16*math.cos(an), zb + .32, -.3 + .16*math.sin(an)), f(hh + .06, zb + .52, -.3), f(hh, zb + .1, -.3), col=(.10, .30, .10), dens=1)
+                    for t in range(5): an = rg.uniform(0, 6.28)
+                    if k < 3 or q == 0: clutter.plant(walls, f(hh, zb - .10, -.32), random.Random(int(an * 1e4)), max(0, 2 - k))
             elif rg.random() < .30:  # washing on a pole
                 zz = zb - .10
                 walls.tube([f(a - .2, zz, -.10), f(c + .3, zz + .05, -1.05)], .016, col=(.6, .5, .3), sides=4)
@@ -222,10 +221,13 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
         fq(walls, f, h0 + .5, h0 + 1.6, top + .9, top + 1.8, 1.18, mat="windows", uv=window_uv(0), emit=1.0, sid=30)
     return top
 
+DEPTH = {}
+def depth(name):
+    if name not in DEPTH: im = bpy.data.images.load(f"{WORK}/depth/{name}.png"); w, h = im.size; DEPTH[name] = np.array(im.pixels[:]).reshape(h, w, 4)[:, :, 0]; im.colorspace_settings.name = "Non-Color"
+    return DEPTH[name]
+
 def depth_grid(name, nx=48, nz=32):
-    im = bpy.data.images.load(f"{WORK}/depth/{name}.png"); w, h = im.size
-    a = np.array(im.pixels[:]).reshape(h, w, 4)[:, :, 0]
-    im.colorspace_settings.name = "Non-Color"
+    a = depth(name); h, w = a.shape
     ys = np.linspace(0, h - 1, nz + 1).astype(int); xs = np.linspace(0, w - 1, nx + 1).astype(int)
     return a[np.ix_(ys, xs)]
 
@@ -269,11 +271,10 @@ def canopy(f, h0, h1, z=GROUND, d=-1.25):
     fbox(walls, f, h0, h1, z - .10, z + .06, d, 0, mat="concrete", col=(.7, .7, .68))
 
 SH = 3.05      # half width of a shop opening
-def shell(f, name, row, sid, emit=1.15, rng=1.5, back=2.6, zt=3.12, strip=(.9, 1, .95), flip=False):
+def shell(f, s, name, row, sid, emit=1.15, rng=1.5, back=2.6, zt=3.12, strip=(.9, 1, .95), flip=False):
     """Opening, photographic relief behind it, floor lip, fascia and a tube along the lintel."""
     interior(f, name, -SH, SH, KH, zt + .35, back, rng, emit, sid, flip)
-    walls.quad(f(-SH, KH, 0), f(-SH, KH, back), f(-SH, zt, back), f(-SH, zt, 0), mat="mosaic", col=(.72, .74, .70))
-    walls.quad(f(SH, KH, back), f(SH, KH, 0), f(SH, zt, 0), f(SH, zt, back), mat="mosaic", col=(.72, .74, .70))
+    inside.room(relief, f, depth, name, sid, emit, back, zt, s)
     fbox(walls, f, -SH, SH, KH, KH + .05, 0, 1.5, faces="ft", mat="pavers", col=(.8, .8, .8))
     fascia(f, row, -SH - .1, SH + .1, sid)
     fq(walls, f, -SH - .1, SH + .1, zt - .001, GROUND, 0, mat="concrete", col=(.6, .6, .6))
@@ -299,7 +300,7 @@ def lot(s, yc, floors, style, shop=None, seed=0, slot=1):
 def build_shops():
     # 1 Watchers, left
     f = lot(-1, 9, 5, 0, seed=3)
-    shell(f, "watch", 0, 1, emit=1.25, rng=.9, back=1.5, strip=(.8, 1, .95))
+    shell(f, -1, "watch", 0, 1, emit=1.25, rng=.9, back=1.5, strip=(.8, 1, .95))
     fbox(walls, f, -SH + .1, .9, KH, .85, -.35, .3, mat="white", col=(.04, .16, .11))          # display bench
     fbox(walls, f, -SH + .1, .9, .85, .90, -.38, .3, col=(.75, .6, .25))
     for r in range(3):
@@ -309,19 +310,19 @@ def build_shops():
             fq(walls, f, h - .028, h + .028, z + .02, z + .08, d - .003, col=(.95, .97, 1) if (q * r) % 3 else (.9, .7, .2), emit=.5, dens=1, sid=1)
     # 2 Movers, right
     f = lot(1, 19, 6, 1, seed=5)
-    shell(f, "movers", 1, 2, emit=1.2, rng=1.5, back=2.4, strip=(.75, 1, .8))
+    shell(f, 1, "movers", 1, 2, emit=1.2, rng=1.5, back=2.4, strip=(.75, 1, .8))
     # 3 Pushers, left: the office is dull, the billboard over it is not
     f = lot(-1, 29, 6, 3, seed=8)
-    shell(f, "office", 2, 3, emit=1.0, rng=1.3, back=2.3, strip=(1, .95, .5))
+    shell(f, -1, "office", 2, 3, emit=1.0, rng=1.3, back=2.3, strip=(1, .95, .5))
     fbox(walls, f, -4.35, 4.35, 4.75, 8.55, -.95, -.35, faces="lrtbk", col=(.16, .16, .17))
     for h in (-3.6, -1.2, 1.2, 3.6):
         walls.tube([f(h, 8.5, -.9), f(h, 9.1, -1.7)], .03, col=(.2, .2, .2)); fbox(walls, f, h - .2, h + .2, 9.02, 9.14, -1.85, -1.6, col=(1, .95, .8), emit=4, sid=3)
     # 4 Shadows, right
     f = lot(1, 39, 5, 2, seed=11)
-    shell(f, "umbrella", 3, 4, emit=1.25, rng=1.4, back=2.4, strip=(1, .7, .35))
+    shell(f, 1, "umbrella", 3, 4, emit=1.25, rng=1.4, back=2.4, strip=(1, .7, .35))
     # 5 Sniffs, left
     f = lot(-1, 49, 5, 4, seed=13)
-    shell(f, "seafood", 4, 5, emit=1.2, rng=1.5, back=2.3, strip=(1, .75, .4))
+    shell(f, -1, "seafood", 4, 5, emit=1.2, rng=1.5, back=2.3, strip=(1, .75, .4))
     TRAY = [(.012, .165), (.178, .302), (.312, .438), (.445, .565), (.585, .78)]      # shrimp, scallops, mushrooms, fish maw, fish: each tray holds what its card says
     TAG = [(850, 0), (850, 140), (0, 900), (200, 900), (850, 280)]
     for q in range(5):       # trays that spill onto the pavement
@@ -335,23 +336,27 @@ def build_shops():
         walls.tube([f(h, 2.32, -.75), f(h, 3.1, -.75)], .008, col=(.1, .1, .1), sides=3)
     # 6 Shifters, right
     f = lot(1, 59, 7, 5, seed=17)
-    shell(f, "money", 5, 6, emit=1.1, rng=1.1, back=1.9, strip=(.7, 1, .9))
+    shell(f, 1, "money", 5, 6, emit=1.1, rng=1.1, back=1.9, strip=(.7, 1, .9))
     fbox(walls, f, -.80, .80, 1.90, 2.95, .30, .42, col=(.08, .08, .08)); fq(walls, f, -.78, .78, 1.92, 2.93, .295, mat="misc", uv=(0, 1 - 620/1024, 640/1024, 1 - 200/1024), emit=1.7, sid=6)
-    fbox(walls, f, -1.62, 1.62, KH, .88, -1.36, -.72, mat="white", col=(.42, .03, .03)); fbox(walls, f, -1.66, 1.66, .88, .92, -1.40, -.68, col=(.75, .55, .12))      # a table, a red cloth, five cats
+    # the counter comes out to meet you: the same red marble as in the picture, chipped where people lean. What is on it is in cats.py
+    fbox(walls, f, -2.97, 2.97, KH, .25, -.60, .8, faces="flr", col=(.05, .05, .055))
+    for q in range(4): a, b = -2.99 + 5.98 * q / 4, -2.99 + 5.98 * (q + 1) / 4; fq(walls, f, a, b, .25, 1.0, -.66, mat="money", uv=(.022 + .947 * q / 4, .004, .022 + .947 * (q + 1) / 4, .242))
+    for h in (-2.99, 2.99): walls.quad(*(lambda k: k if h < 0 else k[::-1])([f(h, .25, .8), f(h, .25, -.66), f(h, 1.0, -.66), f(h, 1.0, .8)]), mat="money", uv=(.05, .0, .25, .24))
+    for q in range(5): h = -2.97 + 5.94 * q / 4; fbox(walls, f, h - .014, h + .014, .25, 1.0, -.668, -.655, faces="flr", col=(.46, .47, .47))
     # 7 Bleeders, left
     f = lot(-1, 69, 6, 0, seed=19)
-    shell(f, "karaoke", 6, 7, emit=1.35, rng=1.7, back=2.7, strip=(1, .15, .8))
+    shell(f, -1, "karaoke", 6, 7, emit=1.35, rng=1.7, back=2.7, strip=(1, .15, .8))
     for k, c in enumerate((PINK, (.55, .15, 1), PINK)):
         d = -.10 - .07 * k; o = .10 * k
         neon.tube([f(-SH + .25 - o, KH + .02, d), f(-SH + .25 - o, 2.9 + o * .3, d), f(SH - .25 + o, 2.9 + o * .3, d), f(SH - .25 + o, KH + .02, d)], .022, col=c, emit=1, sid=7)
     # 8 Stitches, left
     f = lot(-1, 79, 5, 4, seed=23)
-    shell(f, "tailor", 7, 8, emit=1.2, rng=1.2, back=2.0, strip=(1, .8, .5))
+    shell(f, -1, "tailor", 7, 8, emit=1.2, rng=1.2, back=2.0, strip=(1, .8, .5))
     for h in (-2.96, 1.70): fbox(walls, f, h - .035, h + .035, KH, 3.04, -.16, -.08, col=(.30, .19, .09))          # the frame the window sits in
     fbox(walls, f, -2.96, 1.70, .30, .38, -.17, -.06, col=(.30, .19, .09)); fbox(walls, f, -2.96, 1.70, 2.96, 3.04, -.16, -.08, col=(.30, .19, .09)); fbox(walls, f, -2.93, 1.67, KH, .30, -.13, -.09, col=(.22, .13, .06))
     # 9 Wipers, right
     f = lot(1, 89, 6, 2, seed=29)
-    shell(f, "laundry", 8, 9, emit=1.2, rng=1.5, back=2.4, strip=(.85, .97, 1))
+    shell(f, 1, "laundry", 8, 9, emit=1.2, rng=1.5, back=2.4, strip=(.85, .97, 1))
     for q in range(13):      # finished suits hung outside, against every bylaw
         h = 1.0 + q * .15; g = .75 + .2 * ((q * 7) % 3) / 3
         walls.quad(f(h, 1.25, -.62), f(h, 1.25, -.12), f(h, 2.35, -.20), f(h, 2.35, -.54), col=(g, g, g * 1.03) if q % 3 else (.10, .11, .16), dens=6)
@@ -361,11 +366,11 @@ def build_fillers():
     def closed(s, y, fl, st, seed):
         f = lot(s, y, fl, st, seed=seed); shutter(f, -SH, SH, 3.05); fq(walls, f, -SH - .12, SH + .12, 3.05, GROUND, 0, mat="concrete", col=(.65, .65, .63)); return f
     f = closed(-1, 19, 4, 5, 31)
-    f = lot(-1, 39, 6, 1, seed=37); shell(f, "cafe", 11, 12, emit=.95, rng=1.4, back=2.4, strip=(1, .8, .5), flip=True)
+    f = lot(-1, 39, 6, 1, seed=37); shell(f, -1, "cafe", 11, 12, emit=.95, rng=1.4, back=2.4, strip=(1, .8, .5), flip=True)
     f = closed(-1, 59, 5, 2, 41)
     f = closed(-1, 89, 4, 1, 43)
     f = closed(-1, 99, 6, 3, 47)
-    f = lot(1, 9, 6, 3, seed=53); shell(f, "cafe", 10, 13, emit=.6, rng=1.0, back=2.0, strip=(.9, 1, 1))
+    f = lot(1, 9, 6, 3, seed=53); shell(f, 1, "cafe", 10, 13, emit=.6, rng=1.0, back=2.0, strip=(.9, 1, 1))
     f = closed(1, 29, 5, 4, 59)
     f = closed(1, 49, 6, 0, 61)
     f = lot(1, 69, 5, 1, seed=67); shutter(f, -SH, SH); fq(walls, f, -SH - .12, SH + .12, 3.05, GROUND, 0, mat="concrete", col=(.65, .65, .63))
@@ -477,8 +482,8 @@ def build_furniture():
     # static clutter by the shutters: bags, crates, foam boxes
     for s, y, n in ((-1, 18.2, 5), (1, 28.5, 6), (1, 48.4, 7), (-1, 58.2, 5), (1, 78.6, 6), (-1, 88.5, 5), (-1, 98, 4), (1, 99, 4)):
         for q in range(n):
-            f = side(s, y); h = rg.uniform(-2.6, 2.6); sz = rg.uniform(.35, .6); c = rg.choice([(.9, .9, .88), (.55, .38, .22), (.15, .25, .55), (.5, .36, .20)])
-            walls.box(f(h, KH + sz * .35, -.45), (sz, sz * 1.2, sz * .7), col=c, rz=rg.uniform(-.4, .4))
+            f = side(s, y); h = rg.uniform(-2.6, 2.6); sz = rg.uniform(.35, .6); c = rg.choice((0, 1, 2, 3))
+            clutter.heap(walls, f(h, KH, -.45), sz, math.pi / 2 + rg.uniform(-.4, .4), random.Random(int(sz * 1e6) + c))
 
 def build_ends():
     # near end: the cafe we came out of
@@ -588,7 +593,7 @@ def crate_mesh():
 def bottle_mesh():
     m = Mesh("bottle", False); c = (.05, .32, .14)
     prof = [(0, .036), (.02, .038), (.15, .038), (.20, .022), (.27, .014), (.285, .017), (.30, .017)]
-    for (z0, r0), (z1, r1) in zip(prof, prof[1:]): m.cyl((0, 0, z0 - .15), (0, 0, z1 - .15), r0, r2=r1, sides=9, col=c)
+    for (z0, r0), (z1, r1) in zip(prof, prof[1:]): m.cyl((0, 0, z0 - .15), (0, 0, z1 - .15), r0, r2=r1, sides=9, col=c, sid=6)      # 6 is glass, to the shader that asks (js/stops/shifters.js)
     m.cyl((0, 0, -.10), (0, 0, -.02), .0392, sides=9, col=(.85, .80, .62)); return m
 
 def shard_mesh():
@@ -602,22 +607,6 @@ def ball(m, c, r, col, seg=12, rings=8, emit=0):
         v = Vector((math.sin(math.pi*j/rings)*math.cos(math.tau*i/seg)/r[0], math.sin(math.pi*j/rings)*math.sin(math.tau*i/seg)/r[1], -math.cos(math.pi*j/rings)/r[2])); v.normalize(); return tuple(v)
     for j in range(rings):
         for i in range(seg): m.quad(P(i, j), P(i+1, j), P(i+1, j+1), P(i, j+1), col=col, emit=emit, normals=[N(i, j), N(i+1, j), N(i+1, j+1), N(i, j+1)], uv=[(.5, .5)]*4)
-
-def cat_mesh():
-    """Lucky cat, facing -Y. Ours is slightly too pleased with itself."""
-    m = Mesh("cat", False); g = (1.0, .62, .10); w = (.95, .92, .85); r = (.75, .05, .04); k = (.03, .02, .02)
-    ball(m, (0, 0, -.06), (.125, .105, .135), g); ball(m, (0, -.012, .115), (.115, .098, .092), g)
-    ball(m, (0, -.075, -.07), (.075, .045, .085), w, 10, 6)
-    for s in (-1, 1):
-        a = Vector((s*.075, 0, .175)); m.cyl(a, a + Vector((s*.030, 0, .085)), .042, r2=.003, sides=7, col=g)
-        m.cyl(a + Vector((0, -.022, 0)), a + Vector((s*.026, -.024, .06)), .024, r2=.002, sides=5, col=r)
-        ball(m, (s*.042, -.100, .128), (.014, .008, .017), k, 8, 5); ball(m, (s*.055, -.055, -.175), (.040, .055, .024), w, 8, 5)
-        for q in (-1, 0, 1): m.tube([(s*.05, -.101, .098 + q*.004), (s*.10, -.085, .095 + q*.014)], .0022, col=k, sides=3)
-    ball(m, (0, -.108, .108), (.010, .007, .007), r, 6, 4); m.tube([(-.022, -.106, .090), (-.010, -.109, .084), (0, -.110, .092), (.010, -.109, .084), (.022, -.106, .090)], .0025, col=k, sides=3)
-    m.cyl((0, 0, .028), (0, 0, .050), .098, sides=14, col=r); ball(m, (0, -.102, .030), .017, (.95, .75, .2), 8, 6)
-    m.cyl((.105, 0, -.02), (.135, -.01, .16), .030, r2=.026, sides=8, col=g); ball(m, (.137, -.018, .185), (.032, .030, .036), g, 8, 6)     # the arm that takes your money
-    ball(m, (-.095, -.05, -.05), (.030, .045, .055), g, 8, 6); m.box((-.075, -.105, -.075), (.075, .012, .10), col=(.95, .75, .2))
-    return m
 
 def door_mesh():
     """One leaf, hinged at x=0, opening edge at x=1.10. Aluminium, a steel push plate, a rubber seal."""
@@ -655,8 +644,9 @@ def fish_mesh():
     return m
 
 from actors import ACTORS
+from cats import SHIFTERS
 PROPS = lambda: [*extras(), stool_mesh(), box_mesh("boxA", .56, .42, .40), box_mesh("boxB", .40, .36, .32, (1.08, 1.05, 1.0)), box_mesh("boxC", .74, .50, .54, (.92, .92, .95)),
-                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), cat_mesh(), *ACTORS(), door_mesh(),
+                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), *SHIFTERS(GL), *ACTORS(), door_mesh(),
                  clock_mesh(), hand_mesh("hourhand", .30, .045, (.03, .03, .03)), hand_mesh("minhand", .46, .03, (.03, .03, .03)), hand_mesh("sechand", .50, .012, (.8, .03, .02)), fish_mesh()]
 
 
@@ -666,6 +656,7 @@ def extras():
 
 # ------------------------------------------------------------------ run
 
+if PROPSONLY: props = PROPS(); print("props", {m.name: m.n // 4 for m in props}); os.makedirs(OUT, exist_ok=True); write_pack(OUT + "/props.bin", [(m, None, {}) for m in props]); sys.exit()
 build_ground(); build_shops(); build_fillers(); build_signs(); build_furniture(); build_ends()
 billboard = Mesh("billboard", False); f = side(-1, 29)
 fq(billboard, f, -4.25, 4.25, 4.85, 8.45, -.96, uv=(0, 0, 1, 1), emit=1, sid=3)

@@ -5,7 +5,7 @@ import * as S from './shaders.js';
 import { loadPack, geometry, alongZ } from './pack.js';
 
 const LAYERS = ['white', 'mosaic', 'concrete', 'pavers', 'asphalt', 'shutter', 'windows', 'bills', 'fascia1', 'fascia2', 'pier', 'misc',
-  'watch', 'movers', 'office', 'umbrella', 'seafood', 'money', 'karaoke', 'tailor', 'laundry', 'cafe'];
+  'watch', 'movers', 'office', 'umbrella', 'seafood', 'money', 'karaoke', 'tailor', 'laundry', 'cafe', 'trade'];
 const U = S.U, V4 = THREE.Vector4, corner = new THREE.Vector3();
 
 export class Pool {                          // instanced copies of one packed mesh
