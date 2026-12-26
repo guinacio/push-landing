@@ -1,5 +1,5 @@
 """Sin Kin Street, built from code. See kit.py for conventions.
-blender -b -P tools/blender/street.py -- <workdir> <outdir> [--quick] [--nobake]"""
+blender -b -P tools/blender/street.py -- <workdir> <outdir> [--quick] [--nobake] [--props: only the things that move, three seconds]"""
 import sys, os, json, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
@@ -10,7 +10,7 @@ import inside
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORK, OUT = ARGS[0], ARGS[1]
-QUICK, NOBAKE = "--quick" in ARGS, "--nobake" in ARGS
+QUICK, NOBAKE, PROPSONLY = "--quick" in ARGS, "--nobake" in ARGS, "--props" in ARGS
 GL = json.load(open(WORK + "/glyphs.json", encoding="utf8"))
 rnd = random.Random(44)
 
@@ -340,7 +340,11 @@ def build_shops():
     f = lot(1, 59, 7, 5, seed=17)
     shell(f, 1, "money", 5, 6, emit=1.1, rng=1.1, back=1.9, strip=(.7, 1, .9))
     fbox(walls, f, -.80, .80, 1.90, 2.95, .30, .42, col=(.08, .08, .08)); fq(walls, f, -.78, .78, 1.92, 2.93, .295, mat="misc", uv=(0, 1 - 620/1024, 640/1024, 1 - 200/1024), emit=1.7, sid=6)
-    fbox(walls, f, -1.62, 1.62, KH, .88, -1.36, -.72, mat="white", col=(.42, .03, .03)); fbox(walls, f, -1.66, 1.66, .88, .92, -1.40, -.68, col=(.75, .55, .12))      # a table, a red cloth, five cats
+    # the counter comes out to meet you: the same red marble as in the picture, chipped where people lean. What is on it is in cats.py
+    fbox(walls, f, -2.97, 2.97, KH, .25, -.60, .8, faces="flr", col=(.05, .05, .055))
+    for q in range(4): a, b = -2.99 + 5.98 * q / 4, -2.99 + 5.98 * (q + 1) / 4; fq(walls, f, a, b, .25, 1.0, -.66, mat="money", uv=(.022 + .947 * q / 4, .004, .022 + .947 * (q + 1) / 4, .242))
+    for h in (-2.99, 2.99): walls.quad(*(lambda k: k if h < 0 else k[::-1])([f(h, .25, .8), f(h, .25, -.66), f(h, 1.0, -.66), f(h, 1.0, .8)]), mat="money", uv=(.05, .0, .25, .24))
+    for q in range(5): h = -2.97 + 5.94 * q / 4; fbox(walls, f, h - .014, h + .014, .25, 1.0, -.668, -.655, faces="flr", col=(.46, .47, .47))
     # 7 Bleeders, left
     f = lot(-1, 69, 6, 0, seed=19)
     shell(f, -1, "karaoke", 6, 7, emit=1.35, rng=1.7, back=2.7, strip=(1, .15, .8))
@@ -606,22 +610,6 @@ def ball(m, c, r, col, seg=12, rings=8, emit=0):
     for j in range(rings):
         for i in range(seg): m.quad(P(i, j), P(i+1, j), P(i+1, j+1), P(i, j+1), col=col, emit=emit, normals=[N(i, j), N(i+1, j), N(i+1, j+1), N(i, j+1)], uv=[(.5, .5)]*4)
 
-def cat_mesh():
-    """Lucky cat, facing -Y. Ours is slightly too pleased with itself."""
-    m = Mesh("cat", False); g = (1.0, .62, .10); w = (.95, .92, .85); r = (.75, .05, .04); k = (.03, .02, .02)
-    ball(m, (0, 0, -.06), (.125, .105, .135), g); ball(m, (0, -.012, .115), (.115, .098, .092), g)
-    ball(m, (0, -.075, -.07), (.075, .045, .085), w, 10, 6)
-    for s in (-1, 1):
-        a = Vector((s*.075, 0, .175)); m.cyl(a, a + Vector((s*.030, 0, .085)), .042, r2=.003, sides=7, col=g)
-        m.cyl(a + Vector((0, -.022, 0)), a + Vector((s*.026, -.024, .06)), .024, r2=.002, sides=5, col=r)
-        ball(m, (s*.042, -.100, .128), (.014, .008, .017), k, 8, 5); ball(m, (s*.055, -.055, -.175), (.040, .055, .024), w, 8, 5)
-        for q in (-1, 0, 1): m.tube([(s*.05, -.101, .098 + q*.004), (s*.10, -.085, .095 + q*.014)], .0022, col=k, sides=3)
-    ball(m, (0, -.108, .108), (.010, .007, .007), r, 6, 4); m.tube([(-.022, -.106, .090), (-.010, -.109, .084), (0, -.110, .092), (.010, -.109, .084), (.022, -.106, .090)], .0025, col=k, sides=3)
-    m.cyl((0, 0, .028), (0, 0, .050), .098, sides=14, col=r); ball(m, (0, -.102, .030), .017, (.95, .75, .2), 8, 6)
-    m.cyl((.105, 0, -.02), (.135, -.01, .16), .030, r2=.026, sides=8, col=g); ball(m, (.137, -.018, .185), (.032, .030, .036), g, 8, 6)     # the arm that takes your money
-    ball(m, (-.095, -.05, -.05), (.030, .045, .055), g, 8, 6); m.box((-.075, -.105, -.075), (.075, .012, .10), col=(.95, .75, .2))
-    return m
-
 def door_mesh():
     """One leaf, hinged at x=0, opening edge at x=1.10. Aluminium, a steel push plate, a rubber seal."""
     m = Mesh("door", False); A = (.62, .64, .65); W, H = 1.10, 2.42
@@ -658,8 +646,9 @@ def fish_mesh():
     return m
 
 from actors import ACTORS
+from cats import SHIFTERS
 PROPS = lambda: [*extras(), stool_mesh(), box_mesh("boxA", .56, .42, .40), box_mesh("boxB", .40, .36, .32, (1.08, 1.05, 1.0)), box_mesh("boxC", .74, .50, .54, (.92, .92, .95)),
-                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), cat_mesh(), *ACTORS(), door_mesh(),
+                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), *SHIFTERS(GL), *ACTORS(), door_mesh(),
                  clock_mesh(), hand_mesh("hourhand", .30, .045, (.03, .03, .03)), hand_mesh("minhand", .46, .03, (.03, .03, .03)), hand_mesh("sechand", .50, .012, (.8, .03, .02)), fish_mesh()]
 
 
@@ -669,6 +658,7 @@ def extras():
 
 # ------------------------------------------------------------------ run
 
+if PROPSONLY: props = PROPS(); print("props", {m.name: m.n // 4 for m in props}); os.makedirs(OUT, exist_ok=True); write_pack(OUT + "/props.bin", [(m, None, {}) for m in props]); sys.exit()
 build_ground(); build_shops(); build_fillers(); build_signs(); build_furniture(); build_ends()
 billboard = Mesh("billboard", False); f = side(-1, 29)
 fq(billboard, f, -4.25, 4.25, 4.85, 8.45, -.96, uv=(0, 0, 1, 1), emit=1, sid=3)
