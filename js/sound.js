@@ -77,6 +77,8 @@ export class Sound {
   }
 
   // ---------------------------------------------------------------- on, off
+  // called from the very gesture that asked for sound, when the street is not here yet to make any
+  unlock() { if (!this.#ctx && !this.#dead) try { this.#build(); } catch (e) { this.#dead = true; this.#warn(e); } }
   async start(on) { this.#muted = !on; if (on) await this.#boot(); }
   get muted() { return this.#muted; }
   setMuted(b) { b = !!b; if (b === this.#muted && (b || this.#ctx)) return; this.#muted = b; if (b) this.#power(); else this.#boot(); }
@@ -94,7 +96,7 @@ export class Sound {
 
   // Audible only when wanted and in front of you; otherwise the whole graph sleeps, and the beat waits with it.
   #power() {
-    const c = this.#ctx; if (!c) return; const awake = !this.#muted && !this.#hidden; clearTimeout(this.#sleep);
+    const c = this.#ctx; if (!c) return; const awake = !this.#muted && !this.#hidden; clearTimeout(this.#sleep); if (navigator.audioSession) navigator.audioSession.type = awake ? 'playback' : 'auto';      // an iPhone with its ringer off would otherwise stay silent
     if (awake) { this.#resume(); this.#n.master.to(1, this.#bootAt ? .35 : .004, c.currentTime); this.#tape?.el.play().catch(() => {}); return; }
     this.#n.master.to(0, .22, c.currentTime + .005);
     this.#sleep = setTimeout(() => { this.#tape?.el.pause(); c.suspend().catch(() => {}); }, 300);

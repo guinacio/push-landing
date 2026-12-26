@@ -36,8 +36,9 @@ void ink(vec3 n, float id, vec3 w, float tone, float red, float past){ o0 = vec4
 // ---------------------------------------------------------------- the street itself
 export const wallsVert = VHEAD + /* glsl */`
 out vec3 vW, vN; out vec2 vUv, vLm; out vec4 vC; flat out float vK; flat out float vS;
-void main(){ vW = position; vN = oct(nor); vUv = uUv.xy + uv * uUv.zw; vLm = uv1; vC = col; vK = ks.x; vS = uSign[int(ks.y)];
-  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+void main(){ vW = position; vN = oct(nor); vUv = uUv.xy + uv * uUv.zw; vLm = uv1; vC = col; vK = ks.x; float s = uSign[int(ks.y)]; vS = max(s, 0.);
+  gl_Position = s < -.5 && position.y > 4.6 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(position, 1.); }      // -1: the sign has been taken down; the shop under it has not
+`;
 export const wallsFrag = FHEAD + /* glsl */`
 uniform sampler2DArray uTex; uniform sampler2D uLmOn, uLmOff; uniform float uHasLm;
 in vec3 vW, vN; in vec2 vUv, vLm; in vec4 vC; flat in float vK; flat in float vS;
@@ -55,7 +56,7 @@ void main(){
 
 export const neonVert = VHEAD + /* glsl */`
 out vec3 vW, vN; out vec4 vC; flat out float vS;
-void main(){ vW = position; vN = oct(nor); vC = col; vS = uSign[int(ks.y)]; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+void main(){ vW = position; vN = oct(nor); vC = col; float s = uSign[int(ks.y)]; vS = max(s, 0.); gl_Position = s < -.5 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 export const neonFrag = FHEAD + /* glsl */`
 in vec3 vW, vN; in vec4 vC; flat in float vS;
 void main(){
@@ -160,7 +161,7 @@ export const rainFrag = FHEAD + /* glsl */`in vec3 vL; in float v; void main(){ 
 
 // glow: a soft card behind each sign, because wet air is never clear
 export const haloVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; in vec4 iA; in vec4 iK; out vec2 q; out vec3 c;
-void main(){ q = position.xy * 2.; float s = uSign[int(iK.w)]; c = iK.rgb * s; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+void main(){ q = position.xy * 2.; float s = max(uSign[int(iK.w)], 0.); c = iK.rgb * s; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   float d = distance(iA.xyz, uCam); c *= smoothstep(1.5, 9., d) * exp(-d * .012); gl_Position = projectionMatrix * viewMatrix * vec4(iA.xyz + (r * position.x + u * position.y) * iA.w, 1.); }`;
 export const haloFrag = FHEAD + /* glsl */`in vec2 q; in vec3 c; void main(){ if (uInk > .5) discard; float d = 1. - min(1., length(q)); o0 = vec4(c * d * d * d * .26 * (1. + uBeat * 1.4), 0.); o1 = vec4(0.); }`;
 

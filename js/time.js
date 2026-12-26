@@ -3,6 +3,7 @@
 import { init, World, RigidBodyDesc, ColliderDesc } from 'rapier';
 
 export const DT = 1 / 60, LEAD = 4, AHEAD = LEAD / DT;
+const TOP = 9;                                // no push makes anything faster than this, in m/s, however often it is pushed
 const F = 7;                                  // floats per body: position, quaternion
 
 export async function loadPhysics(url) {
@@ -24,14 +25,14 @@ export class Time {
 
   #ground() {
     const fixed = (hx, hy, hz, x, y, z, f = .7) => this.now.createCollider(ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setFriction(f).setRestitution(.1));
-    fixed(3.4, .5, 60, 0, -.5, -52, .55);
+    fixed(3.4, .5, 60, 0, -.5, -52, .55); fixed(7, 4, .5, 0, 4, .4); fixed(7, 4, .5, 0, 4, -111);      // and nothing leaves by the ends
     for (const s of [-1, 1]) { fixed(1.45, .5, 60, s * 4.83, -.36, -52, .6); fixed(.5, 4, 60, s * 6.75, 4, -52, .4); }
   }
 
   add(def) {                                  // before start() only
     const d = RigidBodyDesc.dynamic().setTranslation(...def.pos).setLinearDamping(.12).setAngularDamping(.35);
     if (def.rot) d.setRotation({ x: def.rot[0], y: def.rot[1], z: def.rot[2], w: def.rot[3] });
-    d.setCanSleep(true);
+    d.setCanSleep(true).setCcdEnabled(def.tag === 'load');       // what can be thrown must not pass through a wall between two ticks
     const b = this.now.createRigidBody(d), s = def.shape;
     const c = s[0] === 'box' ? ColliderDesc.cuboid(s[1] / 2, s[2] / 2, s[3] / 2) : s[0] === 'cyl' ? ColliderDesc.cylinder(s[1] / 2, s[2]) : ColliderDesc.ball(s[1]);
     this.now.createCollider(c.setDensity(def.density ?? 80).setFriction(def.friction ?? .6).setRestitution(def.bounce ?? .08), b);
@@ -79,7 +80,7 @@ export class Time {
   api(w) {
     const T = this.things, body = i => w.getRigidBody(T[i].handle);
     return {
-      push: (i, x, y, z) => { const b = body(i), m = b.mass(); b.applyImpulse({ x: x * m, y: y * m, z: z * m }, true); },
+      push: (i, x, y, z) => { const b = body(i), v = b.linvel(), n = [v.x + x, v.y + y, v.z + z], k = Math.min(1, TOP / Math.hypot(...n)); b.setLinvel({ x: n[0] * k, y: n[1] * k, z: n[2] * k }, true); },
       spin: (i, x, y, z) => { const b = body(i), m = b.mass() * .06; b.applyTorqueImpulse({ x: x * m, y: y * m, z: z * m }, true); },
       place: (i, p, q) => { const b = body(i); b.setTranslation({ x: p[0], y: p[1], z: p[2] }, true); b.setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); },
       at: i => { const p = body(i).translation(); return [p.x, p.y, p.z]; },
@@ -87,18 +88,19 @@ export class Time {
     };
   }
 
-  // You are thinking about it. The paper already knows.
+  // You are thinking about it. The paper already knows. `thought` is what it was drawn from, so it is also what has to be done.
   consider(key, act) {
     if (key === this.key && this.age < 1.2) return;
-    const fresh = key !== this.key; this.key = key; this.age = 0; this.#refork(act); if (fresh) this.redrawn++;
+    const fresh = key !== this.key; this.key = key; this.age = 0; this.thought = act; this.#refork(act); if (fresh) this.redrawn++;
   }
-  forget() { if (this.key !== null) { this.key = null; this.#refork(null); this.redrawn++; } }
+  forget() { if (this.key !== null) { this.key = this.thought = null; this.#refork(null); this.redrawn++; } }
   // You did it.
-  commit(act) { act(this.api(this.now)); this.key = null; this.#refork(null); this.redrawn++; }
+  commit(act) { act(this.api(this.now)); this.key = this.thought = null; this.#refork(null); this.redrawn++; }
   disturbed() { this.#refork(null); this.redrawn++; }     // something on rails changed its mind
 
   tick(dt) {
     if (!this.ready) return;
+    if (this.thought && !this.busy && this.age > 1.2 && this.speed.some(v => v > .05)) { this.age = 0; this.#refork(this.thought); }      // the street is still moving under the thought: think it again
     this.acc = Math.min(this.acc + dt, .1); this.age += dt; this.hits.length = 0;
     while (this.acc >= DT) {
       this.acc -= DT; this.prev.set(this.cur); this.#step(this.now, this.n); this.n++; this.t = this.n * DT; this.#read(this.now, this.cur);

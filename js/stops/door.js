@@ -3,10 +3,10 @@ let app; const HX = 1.11;
 export default {
   setup(a) { app = a; },
   // before you have done anything at all, a tram goes by outside. The sheet mentions it first.
-  enter() { if (!this.gone && !this.tram) { this.tram = true; setTimeout(() => { if (app.here === 0 && !this.gone) app.stops[1].call(7.4, 0); }, 1800); } },
-  open(loud) {
-    const d = app.door; if (this.gone) return; this.gone = true; d.want = loud ? [1.5, .06] : [.05, 1.5]; app.walk.leaf = loud ? -1 : 1; app.cast.stopped = app.t; this.loud = loud; app.note('door', { loud, side: loud ? 'left' : 'right' }); app.tick('door');
-    if (loud) app.sound?.start(true); else app.sound?.start(false); app.deck.mood(); app.deck.paint(); if (loud) { app.play('push', { pos: [-.4, 1.2, 0] }); app.play('dooropen', { pos: [-1, 1.2, 0] }); app.play('doorbell', { pos: [0, 2.3, .2], delay: .12 }); app.wave(-.5, 1.3, 0, .8); }
+  enter() { if (!this.gone && !this.tram && !app.still) { this.tram = true; setTimeout(() => { if (app.here === 0 && !this.gone) app.stops[1].send(7.4); }, 1800); } },
+  open(loud, asked = true) {
+    const d = app.door; if (asked) { app.unasked = false; if (this.gone) { this.loud = loud; app.walk.leaf = loud ? -1 : 1; app.deck.set(loud); if (loud) app.play('push', { pos: [-.4, 1.2, 0] }); return; } } else app.unasked = true; this.gone = true; d.want = loud ? [1.5, .06] : [.05, 1.5]; app.walk.leaf = loud ? -1 : 1; app.cast.stopped = app.t; this.loud = loud; app.note('door', { loud, side: loud ? 'left' : 'right' }); app.tick('door');
+    if (asked) app.deck.set(loud); else app.deck.mood(); if (loud) { app.play('push', { pos: [-.4, 1.2, 0] }); app.play('dooropen', { pos: [-1, 1.2, 0] }); app.play('doorbell', { pos: [0, 2.3, .2], delay: .12 }); app.wave(-.5, 1.3, 0, .8); }
   },
   act(n) { this.open(n === 'push'); app.walk.goto(1, 3.6); },
   consider(n) { if (this.gone) return; app.door.want = n === 'push' ? [.09, 0] : n === 'gently' ? [0, .05] : [0, 0]; },
@@ -14,7 +14,7 @@ export default {
   press(ray) { this.down = true; this.last = null; }, release() { this.down = false; this.last = null; },
   tap(ray) { const h = app.door.hit(ray); if (h) this.act(h.side ? 'gently' : 'push'); },
   tick(dt, t, here) {
-    const d = app.door, k = app.walk.k; if (!this.gone && app.walk.raw > .16 && !app.walk.tween) this.open(false);
+    const d = app.door, k = app.walk.k; if (!this.gone && app.walk.raw > .16 && app.walk.tween?.i !== 0) this.open(false, false);
     if (k > 2.4) app.cast.stopped = undefined; else if (this.gone) app.cast.stopped ??= app.t; if (this.gone && k > 1.4) { d.want = [0, 0]; d.open = [0, 0]; this.shut = true; } if (this.shut && k < .5 && app.walk.raw > .12) d.want = this.loud ? [1.5, .06] : [.05, 1.5]; app.sound?.door(app.walk.cam.position.z > 0 ? Math.min(1, Math.max(...d.open) * .8) : 1);
   },
   // you, in four seconds

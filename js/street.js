@@ -73,7 +73,9 @@ export class Street {
   }
 
   // One texture array for the whole street, filled as pictures arrive: a street that resolves out of the dark.
-  #texArray(dir, size, onBytes) {
+  // the graphics chip was taken away and given back empty: only these pictures are ours to bring again, three.js does the rest
+  revive() { this.#texArray(...this.wall); this.paint(); }
+  #texArray(dir, size, onBytes) { this.wall = [dir, size, onBytes];
     const gl = this.r.getContext(), t = gl.createTexture(), levels = Math.log2(size) + 1;
     const bind = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); };
     bind(); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, gl.SRGB8_ALPHA8, size, size, LAYERS.length);
@@ -84,6 +86,7 @@ export class Street {
     for (let i = 0; i < LAYERS.length; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); const v = i ? .10 : 1; gl.clearColor(v, v, v, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); bind(); gl.generateMipmap(P);
     const tex = new THREE.DataArrayTexture(); this.r.properties.get(tex).__webglTexture = t; U.uTex.value = tex; this.r.resetState();
+    this.painted = new Promise(done => { this.paint = () => Promise.all([next(), next(), next(), next(), next(), next()]).then(() => { bind(); gl.generateMipmap(P); this.r.resetState(); done(); }); });      // the pictures wait for the physics, which the street cannot start without
     const queue = LAYERS.slice(1); let dirty = false; this.pictures = 0;
     const next = async () => {
       const n = queue.shift(); if (!n) return;
@@ -94,7 +97,6 @@ export class Street {
       } catch (e) { console.warn('picture', n, e.message); }
       this.pictures++; return next();
     };
-    this.painted = Promise.all([next(), next(), next(), next(), next(), next()]).then(() => { this.mips = () => { bind(); gl.generateMipmap(P); this.r.resetState(); }; this.mips(); });
     this.touch = () => { if (dirty) { dirty = false; bind(); gl.generateMipmap(P); this.r.resetState(); } };
   }
 

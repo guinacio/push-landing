@@ -1,6 +1,6 @@
-// Where you are standing. Scroll is the only control: each stop has a place to stand and something to look at,
-// and between two stops you look where you are going.
+// Where you are standing. Each stop has a place to stand and something to look at, and between two stops you look where you are going.
 import * as THREE from 'three';
+import { Scroll } from './scroll.js';
 
 const D = 180 / Math.PI, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 // position, point looked at, field of view for the part of the screen the sheet leaves free
@@ -20,26 +20,16 @@ const PLACES = [
 ].map(([p, l, f]) => ({ p: new THREE.Vector3(...p), l: new THREE.Vector3(...l), f }));
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-export class Walk {
+export class Walk extends Scroll {
   constructor(sections, still) {
-    this.sections = sections; this.still = still; this.k = 0; this.y = -1; this.heading = 0; this.cam = new THREE.PerspectiveCamera(50, 1, .06, 420); this.eye = new THREE.PerspectiveCamera(50, 1.5, .06, 420);
-    this.look = new THREE.Vector2(); this.sway = new THREE.Vector2(); this.t = 0; this.tween = null; this.tops = []; this.free = [1, 1, 1, 1]; this.jolt = 0;
-    const stop = () => this.halt(); addEventListener('wheel', stop, { passive: true }); addEventListener('touchstart', stop, { passive: true }); addEventListener('keydown', e => { if (/Arrow|Page|Home|End| /.test(e.key)) stop(); });
+    super(sections, still); this.cam = new THREE.PerspectiveCamera(50, 1, .06, 420); this.eye = new THREE.PerspectiveCamera(50, 1.5, .06, 420);
+    this.look = new THREE.Vector2(); this.t = 0; this.free = [1, 1, 1, 1]; this.leaf = 1;         // leaf: which half of the door you leave by, -1 left, 1 right
   }
   // W, H: the window. free: the rectangle the sheet does not cover.
-  layout(W, H, free) { this.W = W; this.H = H; this.free = free; this.tops = this.sections.map(s => s.offsetTop); this.read(true); }
-  read(force) {
-    const y = scrollY; if (y === this.y && !force) return; const T = this.tops; let i = 0; while (i < T.length - 1 && y >= T[i + 1] - .5) i++;
-    const f = i < T.length - 1 ? clamp((y - T[i]) / (T[i + 1] - T[i])) : 0, k = i + smooth(.20, .80, f); if (this.y >= 0 && y !== this.y) this.heading = Math.sign(y - this.y); this.y = y; this.raw = i + f; this.want = k; if (force || this.still) this.k = k;
-  }
-  get at() { return Math.round(this.k); }
-  // the paper has already arrived
-  get bound() { const r = this.raw ?? 0, n = Math.floor(r), f = r - n; if (this.tween) return this.tween.i; return f < .06 ? n : f > .94 ? n + 1 : this.heading >= 0 ? n + 1 : n; }
-  goto(i, sec = 2.8) { const y1 = this.tops[i]; if (this.still) { scrollTo(0, y1); return; } this.tween = { i, y0: scrollY, y1, t: 0, d: sec }; document.documentElement.style.scrollSnapType = 'none'; }
-  halt() { if (this.tween) { this.tween = null; document.documentElement.style.scrollSnapType = ''; } }
+  layout(W, H, free) { this.W = W; this.H = H; this.free = free; this.measure(); }
+  // tram, tram4: where the nearest tram is now, and where it will be when the drawing comes true
   tick(dt, pointer) {
-    this.t += dt; const w = this.tween; if (w) { w.t += dt; const u = clamp(w.t / w.d), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); scrollTo(0, w.y0 + (w.y1 - w.y0) * e); if (u >= 1) this.halt(); }
-    this.read(); this.k += (this.want - this.k) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.want - this.k) < 1e-4) this.k = this.want;
+    this.t += dt; this.step(dt);
     if (!this.still) { this.look.x += ((pointer?.x ?? 0) - this.look.x) * (1 - Math.exp(-dt * 3)); this.look.y += ((pointer?.y ?? 0) - this.look.y) * (1 - Math.exp(-dt * 3)); }
     this.place(this.cam, this.k, this.W / this.H, this.free, 1);
   }
@@ -47,8 +37,8 @@ export class Walk {
     const n = PLACES.length - 1, i = Math.min(n, Math.floor(k)), j = Math.min(n, i + 1), f = k - i, A = PLACES[i], B = PLACES[j];
     cam.position.lerpVectors(A.p, B.p, f); a.copy(A.l).sub(A.p).normalize(); b.copy(B.l).sub(B.p).normalize(); a.lerp(b, f);
     const mid = Math.sin(Math.PI * f), ahead = i >= 9 ? 0 : mid; if (i === 9) { a.x += mid * .9; } a.addScaledVector(b.set(0, .05, -1), ahead * .9).normalize();
-    if (k < 1 && this.leaf) cam.position.x += this.leaf * .56 * smooth(0, .24, f) * (1 - smooth(.42, .95, f));
-    if (alive && this.tram) { const [tx, tz] = this.tram, d = Math.hypot(Math.max(0, Math.abs(cam.position.z - tz) - 4.3), 0), near = 1 - smooth(0, 3.5, d), x = cam.position.x - tx * (Math.abs(tz) < 8 ? 1 : 0); if (near > 0 && Math.abs(x) < 1.8) cam.position.x += ((x < 0 ? -1.8 : 1.8) - x) * near; }      // mind the tram
+    if (k < 1) { const x = this.leaf * .56; cam.position.x = A.p.x + (x - A.p.x) * smooth(0, .20, f) + (B.p.x - x) * smooth(.46, 1, f); }      // out through the leaf that opened, not through the wall
+    const tram = alive ? this.tram : this.tram4; if (tram) { const [tx, tz] = tram, d = Math.hypot(Math.max(0, Math.abs(cam.position.z - tz) - 4.3), 0), near = 1 - smooth(0, 3.5, d), x = cam.position.x - tx * (Math.abs(tz) < 8 ? 1 : 0); if (near > 0 && Math.abs(x) < 1.8) cam.position.x += ((x < 0 ? -1.8 : 1.8) - x) * near; }      // mind the tram
     if (alive && !this.still) { const s = this.t, m = mid; cam.position.x += this.look.x * .16 + Math.sin(s * .43) * .018; cam.position.y += -this.look.y * .07 + Math.sin(s * .61) * .012 + Math.abs(Math.sin(k * 21)) * .035 * m; a.x += Math.sin(s * .37) * .0025; a.y += Math.sin(s * .53) * .002; }
     cam.up.copy(up); b.copy(cam.position).add(a); cam.lookAt(b);
     // field of view belongs to the free part of the screen; the rest of the picture carries on underneath the sheet

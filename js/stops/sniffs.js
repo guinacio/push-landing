@@ -1,4 +1,5 @@
 // Everything you touched tonight, in brown.
+import { onWall, hand } from './reach.js';
 let app; const last = w => app.log.findLast(e => e.what === w), hm = d => app.clock(d);
 export default {
   setup(a) { app = a; a.street.pool('fish', 30, .3); this.n = null; },
@@ -9,7 +10,9 @@ export default {
     if (n === 'fish') s = 'Tai O, Tuesday, a bad morning. It has not moved since and does not wish to discuss it.';
     app.say('sniffs', s);
   },
-  leave() { this.n = null; app.say('sniffs', ''); },
+  // the fish are right there; for the rest it takes whatever it has not smelled yet
+  aim(ray) { hand(onWall(ray, -4.9, -53.4, -45.6, .1, 3)); }, tap(ray) { this.act(onWall(ray, -4.9, -53.4, -45.6, .1, 3) ? 'fish' : this.n === 'box' ? 'handle' : 'box'); },
+  leave() { hand(); this.n = null; app.say('sniffs', ''); },
   view(t) {
     if (!this.n) return null; const l = (t - this.t0) % 5.2; if (this.n === 'box') { const c = last('shove')?.clip; return { k: 2, key: 'box', past: true, t: t - 40, state: c?.length ? c[Math.min(c.length - 1, Math.floor(l * 15))] : null }; }
     if (this.n === 'handle') { const d = last('door'), e = Math.min(1, Math.max(0, l - .4) / 1.1), k = e * e * (3 - 2 * e); return { k: 0, key: 'door', past: true, t: t - 60, door: d && !d.loud ? [.1 * k, 1.35 * k] : [1.35 * k, .1 * k] }; } return { past: true, key: 'fish', t };
