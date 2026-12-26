@@ -8,7 +8,8 @@ What the page relies on, per vertex:
   S     the part it belongs to: 0 trunk and skirt, 1 right leg, 2 left leg, 3 left arm, 4 right arm, 5 head, 6 hangs from the
         left hand, 7 hangs from the right hand, 8 held in the right hand, 9 glasses. Left is +X.
   U     two weights: trunk (spine, skirt), leg (hip, knee up to .5 and ankle beyond), arm (shoulder, elbow), head (neck, -)
-  E     what it is made of: 0 its own colour, 1 top, 2 bottom, 3 skin, 4 hair, 5 accent, 6 plastic in the colour of the top, 7 light
+  E     what it is made of: 0 its own colour, 1 top, 2 bottom, 3 skin, 4 hair, 5 accent, 6 plastic in the colour of the top, 7 light;
+        8 dress, 9 singlet, 10 blouse: a top whose neck and armholes the shader cuts, so that they are curves and not a row of quads
   C     shade, multiplied by that colour
 """
 import math, random
@@ -20,12 +21,13 @@ from extras import V, UV, table, mix, dim, face, grid, sweep, lid, lathe, bev, b
 
 tau, cos, sin, rad = math.tau, math.cos, math.sin, math.radians
 HIP, KNEE, ANKLE, SPINE, NECK, SHO, UP, FORE, GRIP = (.090, .905), .490, .085, .98, 1.470, (.172, 1.372), .275, .245, .062
-OUT = V((sin(rad(22)), 0, -cos(rad(22))))
+OUT, CROWN = V((sin(rad(22)), 0, -cos(rad(22)))), 1.589                      # CROWN: middle of the skull
 TRUNK, LEGR, LEGL, ARML, ARMR, HEAD, HANGL, HANGR, HOLD, SPECS = range(10)
-OWN, TOP, BOT, SKIN, HAIR, ACC, PLAS, LIGHT = range(8)
+OWN, TOP, BOT, SKIN, HAIR, ACC, PLAS, LIGHT, SCOOP, SINGLET, BLOUSE = range(11)
 W, HOLLOW = (1, 1, 1), (.10, .10, .10)
+mix1 = lambda a, b, t: a + (b - a) * t
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (x - a) / (b - a))))
-T = lambda part, slot: part * 8 + slot
+T = lambda part, slot: part * 16 + slot
 arm_at = lambda s, d: V((s * SHO[0], 0, SHO[1])) + V((s * OUT.x, 0, OUT.z)) * d
 
 def oval(a, hw, front, back, cy, z, n=2.3):
@@ -61,7 +63,7 @@ def touch(m, i0):
 
 def strip(m, on, pts, w, sid, col, s=-1, off=.004, k=1):
     """A band of cloth laid along points (x, z) on the body: strap, placket, belt loop."""
-    L, R = [], []
+    L, R = [], []; pts = [p for a, b in zip(pts, pts[1:]) for n in [max(1, math.ceil(math.hypot(b[0]-a[0], b[1]-a[1]) / .062))] for p in [(mix1(a[0], b[0], j / n), mix1(a[1], b[1], j / n)) for j in range(n)]] + [pts[-1]]
     for i, (x, z) in enumerate(pts):
         a, b = pts[max(0, i-1)], pts[min(len(pts)-1, i+1)]; d = V((b[0]-a[0], b[1]-a[1])).normalized(); L.append(on(x - d.y*w/2, z + d.x*w/2, off, s)); R.append(on(x + d.y*w/2, z - d.x*w/2, off, s))
     for i in range(len(pts) - 1): face(m, [L[i], R[i], R[i+1], L[i+1]], (0, s, 0), col, sid=sid)
@@ -90,14 +92,13 @@ def arms(m, q, r=1.0, sleeve=.0, wide=1.0, slot=TOP, bare=0.0, puff=0, hem=0):
         part = ARML if s > 0 else ARMR; L = UP + FORE; at = lambda d, p=(0, 0, 0): arm_at(s, d) + V(p)
         if sleeve < L - .05:                                             # skin, from just inside the sleeve
             a = max(-.02, sleeve - .05); ds = [d for d in (-.02, .05, .13, .21, UP - .03, UP + .02, UP + .08, UP + .16, L) if d > a + .02]
-            if a <= 0: ds = [-.055, *ds]
-            rr = table((-.055, .020), (-.02, .041), (.05, .0455), (.13, .043), (.21, .038), (UP, .036), (UP + .07, .0385), (UP + .16, .031), (L, .0235)); ds = ds if a <= 0 else [a, *ds]; ds = ds if q else ds[::2] + ([ds[-1]] if len(ds) % 2 == 0 else [])
-            hose(m, [at(d, (-s*.030, 0, .012) if d < -.03 else (0, 0, 0)) for d in ds], [rr(d) * r for d in ds], 8 if q else 5, T(part, SKIN), flat=.94)
+            rr = table((-.055, .020), (-.02, .041), (.05, .0455), (.13, .043), (.21, .038), (UP, .036), (UP + .07, .0385), (UP + .16, .031), (L, .0235)); ds = [.028, *ds[2:]] if a <= 0 else [a, *ds]; ds = ds if q else ds[::2] + ([ds[-1]] if len(ds) % 2 == 0 else [])
+            top = [V((s*.100, .006, 1.376)), V((s*.146, .003, 1.374))] if a <= 0 else []; hose(m, [*top, *[at(d) for d in ds]], [.030, .037 * r, *[rr(d) * r for d in ds]][2 - len(top):], 8 if q else 5, T(part, SKIN), flat=.94)
         if sleeve:
-            ds = [0, .055, .11, .17, .24, UP + .02, UP + .10, UP + .18, UP + .24]; ds = [d for d in ds if d < sleeve - .02] + [sleeve]; ds = ds if q else [0, *ds[2::2], sleeve] if ds[-1] != ds[2::2][-1:] else ds
+            ds = [.020, .055, .11, .17, .24, UP + .02, UP + .10, UP + .18, UP + .24]; ds = [d for d in ds if d < sleeve - .02] + [sleeve]; ds = ds if q else [.020, *ds[2::2], sleeve] if ds[-1] != ds[2::2][-1:] else ds
             ds = sorted(set(ds)); rr = lambda d: (.0525 + puff * .012 * math.exp(-((d - .05) / .04) ** 2) + (wide - 1) * .055 * smooth(0, .16, d)) * r * (1 - .20 * smooth(UP - .05, L, d) * (wide < 1.35))
             wr = lambda i, a: 1 + (.045 * cos(a + 2.4) * (-1) ** i if 2 <= i else .012 * sin(3*a))
-            R = hose(m, [at(0, (-s*.060, .004, .050)), at(0, (-s*.028, .003, .034)), *[at(d) for d in ds]], [.030, .044 * r, *[rr(d) for d in ds]], 9 if q else 6, T(part, slot), wr=wr if q else None)
+            R = hose(m, [V((s*.106, .006, 1.390)), V((s*.147, .004, 1.378)), *[at(d) for d in ds]], [.036, .043 * r, *[rr(d) for d in ds]], 9 if q else 6, T(part, slot), wr=wr if q else None)
             d = V((s * OUT.x, 0, OUT.z)); lid(m, [p - d * .006 for p in R[-1]], d, HOLLOW, sid=T(part, slot))
         hand(m, s, q, (.94 if r < .9 else 1.0))
 
@@ -109,7 +110,7 @@ def legs(m, q, rows, slot, k=1.0, top=.905, low=0.0, wob=.004, dark=1.0, col=W, 
     f = [table(*[(r[0], r[i]) for r in rows]) for i in range(1, 5)]; zs = [z for z in (r[0] for r in rows) if low < z < top]; zs = sorted({*([low] if low else [zs[0]]), *zs, top})
     for s in (-1, 1):
         part = LEGL if s > 0 else LEGR; x = s * (HIP[0] - .002 + dx); am = lambda z: wob * (1.6 if z < .14 else 1 if .4 < z < .56 else .5)
-        w = (lambda a, z: V((cos(a), sin(a), 0)) * am(z) * sin(3*a*s + z*21 + s)) if q and wob else None; i0 = m.n
+        w = (lambda a, z: V((cos(a), sin(a), 0)) * am(z) * sin(2*a*s + z*17 + s)) if q and wob else None; i0 = m.n
         R = rings([(z, f[0](z)*k, f[1](z)*k, f[2](z)*k, f[3](z)) for z in zs], 9 if q else 5, w, x, 2.1, q)
         if low < .06 and not low:
             for p in R[0]: p.z += .016 * max(0, -(p.y / .07)) - .008 * max(0, p.y / .07)
@@ -138,16 +139,16 @@ def feet(m, q, kind, k=1.0, col=(.06, .054, .05), sole=(.09, .08, .07), slot=OWN
         if kind == "pump": sweep(m, [mid, at(.10, lambda y: .040 + .05 * max(0, y + .02)), at(.30, lambda y: .046 + .10 * max(0, y + .03))], col, sid=S); sweep(m, [at(.30, lambda y: .044 + .10 * max(0, y + .03)), at(.66, lambda y: .062 + .10 * max(0, y + .03)), at(1, lambda y: .100)], m.sock[1], sid=T(part, m.sock[0])); continue
         up = [mid, at(.12, lambda y: .048 + .10 * max(0, y + .02)), at(.52, lambda y: .074 + .15 * max(0, y + .03)), at(.95, lambda y: .112)]; up = up if q else up[::2] + up[-1:]
         if kind == "boot":
-            B = ank(.052, .010); up = [mid, at(.14, lambda y: .052 + .10 * max(0, y + .02)), at(.55, lambda y: .090 + .12 * max(0, y + .03), B), at(1, lambda y: .15, B), [p + V((0, .002, .26)) for p in ank(.056, .012)], [p + V((0, 0, .36)) for p in ank(.062, .010)]]; up = up if q else [up[0], up[2], up[4], up[5]]
+            B = ank(.052, .010); up = [mid, at(.14, lambda y: .052 + .10 * max(0, y + .02)), at(.55, lambda y: .090 + .12 * max(0, y + .03), B), at(1, lambda y: .15, B), [p + V((0, .002, .26)) for p in ank(.064, .010)], [p + V((0, 0, .36)) for p in ank(.072, .008)]]; up = up if q else [up[0], up[2], up[4], up[5]]
         sweep(m, up, col, sid=S)
         if kind == "boot": lid(m, [p - V((0, 0, .004)) for p in up[-1]], (0, 0, 1), dim(HOLLOW, .4), sid=T(part, OWN))
-        elif q and kind == "trainer": face(m, [V((x, 0, 0)) + t(V((a, b, c))) * k for a, b, c in ((-.018, -.110, .072), (.018, -.110, .072), (.016, -.062, .096), (-.016, -.062, .096))], (0, -.5, 1), (.75, .75, .72), sid=T(part, OWN))
+        elif q and kind == "trainer": face(m, [V((x, 0, 0)) + t(V((a, b, c))) * k for a, b, c in ((-.017, -.112, .080), (.017, -.112, .080), (.015, -.066, .102), (-.015, -.066, .102))], (0, -.5, 1), (.75, .75, .72), sid=T(part, OWN))
 
 
 # ------------------------------------------------------------------ clothes
 
 def folds(amp, k=1.0, seed=0.0):
-    am = table(*amp); return lambda a, z: V((cos(a), sin(a), 0)) * am(z) * (.62 * sin(5*a*k + 1.9 + seed + 2.2*z) + .42 * sin(3*a - .8 - 5*z + seed) + .30 * sin(7*a*k + 4*z - seed))
+    am = table(*amp); return lambda a, z: V((cos(a), sin(a), 0)) * am(z) * (.70 * sin(round(4*k)*a + 1.9 + seed + 2.2*z) + .50 * sin(3*a - .8 - 5*z + seed))
 
 def trunk(m, q, rows, slot, seg=14, wob=None, n=2.4, bust=0.0, hem=True, part=TRUNK):
     """The body and whatever is round it. bust pushes the front out where it should."""
@@ -189,12 +190,26 @@ def phone(m):
 def body(name, q, make, swing=(.0, .0), ao=.34):
     m = Mesh(("" if q else "f-") + name, False); m.loose, m.swing, m.sock = [], swing, (SKIN, W); make(m, q); return finish(m, ao)
 
+def even(m, C0):
+    """Faces that share a corner share its shade; otherwise cloth looks patched."""
+    g = {}; f = lambda c, b: sum(c[:3]) / max(1e-6, sum(b))
+    for i in range(m.n): g.setdefault((*[round(v / .0008) for v in m.P[i]], int(m.S[i])), []).append(i)
+    for ix in g.values():
+        N = [V(m.N[i]) for i in ix]; a = [f(m.C[i], C0[i]) for i in ix]
+        for k, i in enumerate(ix): w = [max(0, N[k].dot(n) - .3) for n in N]; t = sum(w); m.C[i] = dim(C0[i], sum(x * y for x, y in zip(a, w)) / t if t else a[k])
+    # and lean a little toward the next corner's direction: these are few faces for a lot of cloth
+    for _ in range(2):
+        at = {}; key = lambda i: (*[round(v / .0008) for v in m.P[i]], int(m.S[i]))
+        for i in range(m.n):
+            for j in (i // 4 * 4 + (i + 1) % 4, i // 4 * 4 + (i - 1) % 4): at.setdefault(key(i), []).append(V(m.N[j]))
+        m.N = [m.N[i] if m.S[i] // 16 >= HEAD and (m.S[i] % 16 not in (HAIR, ACC)) or m.S[i] // 16 < HEAD and m.S[i] % 16 in (OWN, ACC, LIGHT) else tuple((V(m.N[i]) * .9 + sum((n for n in at[key(i)] if n.dot(V(m.N[i])) > .45), V((0, 0, 0))) * (1 / len(at[key(i)]))).normalized()) for i in range(m.n)]
+
 def finish(m, floor=.34):
-    settle(m, crease=62, reach=.40, floor=floor, rays=40 if m.n > 1500 else 24)
+    C0 = [tuple(c[:3]) for c in m.C]; settle(m, crease=62, reach=.40, floor=floor, rays=40 if m.n > 1500 else 24); even(m, C0)
     loose = np.zeros(m.n, bool)
     for a, b in m.loose: loose[a:b] = True
     for i in range(m.n):
-        part, slot = divmod(int(m.S[i]), 8); p = m.P[i]; x, y, z = p; w1 = w2 = 0
+        part, slot = divmod(int(m.S[i]), 16); p = m.P[i]; x, y, z = p; w1 = w2 = 0
         if part == TRUNK: w1 = smooth(.96, 1.22, z); w2 = m.swing[0] * smooth(.925, m.swing[1], z) if m.swing[0] else 0
         elif part in (LEGR, LEGL): w1 = smooth(.945, .835, z); w2 = 0 if loose[i] else .5 * smooth(KNEE + .062, KNEE - .062, z) + .5 * smooth(ANKLE + .040, ANKLE - .010, z)
         elif part in (ARML, ARMR): s = 1 if part == ARML else -1; d = (V(p) - V((s * SHO[0], 0, SHO[1]))).dot(V((s * OUT.x, 0, OUT.z))); w1 = smooth(-.050, .060, d); w2 = smooth(UP - .050, UP + .050, d)
@@ -210,7 +225,7 @@ def OFFICE(m, q):
     if q:
         collar(m, q, TOP); trunk(m, q, [(.996, .154, .105, .102, 0), (1.026, .153, .108, .101, 0)], OWN, hem=False); tag(m, m.n - 56, lambda c: (T(TRUNK, OWN), (.035, .028, .024))); face(m, [on(x, z, .012) for x, z in ((-.018, .998), (.018, .998), (.018, 1.024), (-.018, 1.024))], (0, -1, 0), (.55, .50, .38), sid=T(TRUNK, OWN))
         strip(m, on, [(0, z) for z in (1.03, 1.16, 1.29, 1.405)], .022, T(TRUNK, TOP), W, off=.003); strip(m, on, [(-.075, 1.265), (-.022, 1.265)] if 0 else [(.030, 1.262), (.088, 1.262)], .072, T(TRUNK, TOP), dim(W, .93), off=.003)
-        for s in (-1, 1): strip(m, on, [(s*.052, 1.425), (s*.040, 1.32), (s*.010, 1.175)], .010, T(TRUNK, ACC), W, off=.008)
+        for s in (-1, 1): strip(m, on, [(s*.052, 1.425), (s*.040, 1.32), (s*.010, 1.175)], .010, T(TRUNK, ACC), W, off=.011)
         face(m, [on(x, z, .012) for x, z in ((-.030, 1.090), (.030, 1.090), (.030, 1.175), (-.030, 1.175))], (0, -1, 0), (.70, .70, .68), sid=T(TRUNK, OWN)); face(m, [on(x, z, .014) for x, z in ((-.020, 1.125), (0, 1.125), (0, 1.155), (-.020, 1.155))], (0, -1, 0), (.12, .10, .10), sid=T(TRUNK, OWN)); phone(m)
     c = arm_at(-1, UP + FORE + GRIP); S = T(HANGR, OWN); bev(m, c + V((0, 0, -.185)), (.075, .390, .270), .016 if q else 0, (.060, .034, .020), sid=S)
     if q: pipe(m, [c + V((0, y, z)) for y, z in ((-.060, -.050), (-.052, -.006), (.052, -.006), (.060, -.050))], .009, col=(.045, .026, .016), sides=4, sid=S); [face(m, [c + V((s*.0385, y + a, -.115 + b)) for a, b in ((-.012, -.016), (.012, -.016), (.012, .016), (-.012, .016))], (s, 0, 0), (.42, .34, .16), sid=S) for s in (-1, 1) for y in (-.11, .11)]
@@ -218,9 +233,8 @@ def OFFICE(m, q):
 def DRESS(m, q):
     """A sleeveless summer dress to the knee, flat shoes, a bag on the shoulder."""
     am = folds([(.5, .024), (.75, .013), (.95, .003), (1.1, .001), (1.4, 0)], 1.35)
-    i0 = trunk(m, q, [(.505, .232, .196, .206, .002), (.610, .216, .178, .190, .002), (.740, .196, .150, .166, .003), (.870, .172, .118, .136, .004), (.960, .148, .099, .108, .002), (1.055, .127, .091, .088, 0), (1.140, .134, .094, .094, 0), (1.235, .147, .100, .101, .002), (1.310, .148, .094, .102, .006), (1.372, .146, .078, .094, .010), (1.412, .120, .066, .084, .013), (1.440, .080, .056, .068, .013), (1.468, .050, .048, .050, .012)], TOP, 18, am, bust=.030)
-    on = touch(m, i0); neck = lambda x: 1.318 + .9 * max(0, abs(x) - .055) if 1 else 0
-    tag(m, i0, lambda c: (T(TRUNK, SKIN), W) if (c.y < .01 and c.z > neck(c.x) and abs(c.x) < .115 or c.z > 1.425 or c.y >= .01 and c.z > 1.385 and abs(c.x) < .07) else None)
+    i0 = trunk(m, q, [(.505, .232, .196, .206, .002), (.610, .216, .178, .190, .002), (.740, .196, .150, .166, .003), (.870, .172, .118, .136, .004), (.960, .148, .099, .108, .002), (1.055, .127, .091, .088, 0), (1.140, .134, .094, .094, 0), (1.235, .147, .100, .101, .002), (1.310, .148, .094, .102, .006), (1.372, .146, .078, .094, .010), (1.412, .120, .066, .084, .013), (1.440, .080, .056, .068, .013), (1.468, .050, .048, .050, .012)], SCOOP, 18, am, bust=.030)
+    on = touch(m, i0)
     legs(m, q, BARE, SKIN, .93, wob=0, hollow=False); feet(m, q, "pump", .90, (1, 1, 1), (.10, .07, .05), slot=ACC); arms(m, q, .84)
     if q: strip(m, on, [(-.125, 1.062), (-.06, 1.060), (0, 1.058), (.06, 1.060), (.125, 1.062)], .030, T(TRUNK, TOP), dim(W, .55), off=.005); strip(m, on, [(-.10, 1.062), (0, 1.060), (.10, 1.062)], .030, T(TRUNK, TOP), dim(W, .55), 1, .005); phone(m)
     bag(m, q, on, -.110, 1.415, -.205, .965, (.055, .200, .160))
@@ -234,11 +248,8 @@ def bag(m, q, on, x0, z0, x, z, s):
 
 def UNCLE(m, q):
     """Singlet, shorts, slippers. It is his street."""
-    i0 = trunk(m, q, [(.862, .176, .150, .122, 0), (.930, .180, .170, .121, -.002), (1.010, .177, .178, .114, -.004), (1.090, .169, .167, .110, -.003), (1.180, .160, .134, .110, 0), (1.262, .157, .112, .113, .006), (1.325, .156, .096, .112, .010), (1.372, .146, .080, .102, .014), (1.408, .126, .068, .090, .017), (1.440, .080, .058, .072, .018), (1.468, .054, .050, .054, .014)], TOP, 18, folds([(.86, .007), (1.0, .003), (1.2, .003), (1.35, 0)]))
-    def cut(c):
-        x, back = abs(c.x), c.y > .012; neck = 1.300 if not back else 1.352
-        return (T(TRUNK, SKIN), W) if c.z > 1.418 or (c.z > neck and x < .064) or (c.z > 1.285 and x > .112) else None
-    tag(m, i0, cut); on = touch(m, i0); seat(m, q, BOT, 1.02, 1.05, .98)
+    i0 = trunk(m, q, [(.862, .176, .150, .122, 0), (.930, .180, .170, .121, -.002), (1.010, .177, .178, .114, -.004), (1.090, .169, .167, .110, -.003), (1.180, .160, .134, .110, 0), (1.262, .157, .112, .113, .006), (1.325, .156, .096, .112, .010), (1.372, .146, .080, .102, .014), (1.408, .126, .068, .090, .017), (1.440, .080, .058, .072, .018), (1.468, .054, .050, .054, .014)], SINGLET, 18, folds([(.86, .007), (1.0, .003), (1.2, .003), (1.35, 0)]))
+    on = touch(m, i0); seat(m, q, BOT, 1.02, 1.05, .98)
     legs(m, q, [(.500, .098, .100, .104, 0), (.620, .098, .100, .106, 0), (.760, .094, .098, .108, .003), (.905, .080, .084, .094, .005)], BOT, 1.0, low=.500, wob=.006, loose=True); legs(m, q, BARE, SKIN, .88, top=.66, wob=0, hollow=False)
     feet(m, q, "slipper", 1.0, W, (.035, .040, .055), slot=ACC); arms(m, q, .93); market_bag(m, -1, (.46, .47, .48), .78, q, 5)
     if q: strip(m, on, [(-.03, .905), (-.012, .860), (-.016, .835)], .008, T(TRUNK, OWN), (.6, .6, .6), off=.006)
@@ -249,7 +260,7 @@ def STUDENT(m, q):
     trunk(m, q, [(.520, .206, .180, .188, .002), (.640, .193, .164, .172, .002), (.780, .178, .138, .150, .003), (.900, .160, .112, .124, .003), (.985, .137, .098, .100, 0), (1.020, .131, .095, .094, 0)], BOT, 20, pl if q else None)
     i0 = trunk(m, q, [(1.005, .134, .099, .097, 0), (1.045, .146, .108, .103, 0), (1.130, .141, .098, .098, 0), (1.235, .148, .102, .102, .002), (1.315, .152, .096, .104, .006), (1.375, .150, .082, .098, .010), (1.412, .124, .068, .086, .013), (1.440, .084, .058, .070, .013), (1.466, .056, .050, .054, .012)], TOP, 14, folds([(1.0, .005), (1.05, .007), (1.2, .002), (1.4, 0)]), bust=.016, hem=False)
     on = touch(m, i0); legs(m, q, BARE, SKIN, .92, wob=0, hollow=False, low=.215); legs(m, q, [(.062, .033, .039, .044, .006), (.105, .032, .034, .040, .006), (.235, .040, .038, .050, .009)], OWN, .96, top=.235, wob=0, col=(.60, .60, .58), hollow=False); m.sock = OWN, (.60, .60, .58); feet(m, q, "pump", .92, (.030, .028, .030), (.03, .03, .03)); arms(m, q, .82, .165, 1.40, puff=.5)
-    if q: collar(m, q, TOP, .050); [strip(m, on, [(x, 1.405), (x * .5, 1.33), (0, 1.30)], .020, T(TRUNK, BOT), W, off=.007) for x in (-.03, .03)]; strip(m, on, [(0, 1.31), (.010, 1.24), (.004, 1.175)], .026, T(TRUNK, BOT), W, off=.007); phone(m)
+    if q: collar(m, q, TOP, .050); [strip(m, on, [(x, 1.405), (x * .5, 1.33), (0, 1.30)], .020, T(TRUNK, BOT), W, off=.011) for x in (-.03, .03)]; strip(m, on, [(0, 1.31), (.010, 1.24), (.004, 1.175)], .026, T(TRUNK, BOT), W, off=.011); phone(m)
     pack(m, q, on)
 
 def pack(m, q, on, k=1.0):
@@ -258,7 +269,7 @@ def pack(m, q, on, k=1.0):
     if not q: return
     bev(m, (0, .270*k, 1.115), (.215*k, .055, .185*k), .022, dim(W, .82), sid=T(TRUNK, ACC), skip="y"); face(m, [V((x, .264, z)) for x, z in ((-.10, 1.268), (.10, 1.268), (.10, 1.276), (-.10, 1.276))], (0, 1, 0), (.5, .5, .48), sid=T(TRUNK, OWN))
     pipe(m, [(-.035, .150, 1.395), (-.028, .160, 1.432), (.028, .160, 1.432), (.035, .150, 1.395)], .007, col=dim(W, .6), sides=3, sid=T(TRUNK, ACC))
-    for s in (-1, 1): strip(m, on, [(s*.092, 1.425), (s*.100, 1.36), (s*.108, 1.27), (s*.118, 1.17), (s*.130, 1.09)], .034, T(TRUNK, ACC), dim(W, .75), off=.009); strip(m, on, [(s*.092, 1.425), (s*.090, 1.385)], .034, T(TRUNK, ACC), dim(W, .75), 1, .009)
+    for s in (-1, 1): strip(m, on, [(s*.092, 1.425), (s*.100, 1.36), (s*.107, 1.27), (s*.110, 1.17), (s*.112, 1.09)], .032, T(TRUNK, ACC), dim(W, .75), off=.013); strip(m, on, [(s*.092, 1.425), (s*.090, 1.385)], .034, T(TRUNK, ACC), dim(W, .75), 1, .013)
 
 def MAC(m, q):
     """A plastic raincoat from the corner shop, hood up, and rubber boots."""
@@ -269,15 +280,15 @@ def MAC(m, q):
         for z in (.58, .78, .98, 1.18, 1.36): p = on(.012, z, .010); face(m, [p + V((a, 0, b)) for a, b in ((-.009, 0), (0, -.009), (.009, 0), (0, .009))], (0, -1, 0), (.5, .5, .5), sid=T(TRUNK, OWN))
         for s in (-1, 1): strip(m, on, [(s*.085, .955), (s*.165, .930)], .050, T(TRUNK, PLAS), dim(W, .84), off=.006)
     # the hood: arches from shoulder to shoulder, from the brow to the back of the neck
-    o = V((0, -.030, 1.612)); arch = [(-.092, .098, .112, .070), (-.050, .118, .134, .040), (.020, .128, .142, .030), (.080, .120, .124, .030), (.122, .092, .080, .028), (.136, .046, .020, .040)]; n = 10; arch = arch if q else arch[::2] + arch[-1:]; n = n if q else 6; G = []
+    o = V((0, -.030, CROWN)); arch = [(-.092, .098, .112, .070), (-.050, .118, .134, .040), (.020, .128, .142, .030), (.080, .120, .124, .030), (.122, .092, .080, .028), (.136, .046, .020, .040)]; n = 10; arch = arch if q else arch[::2] + arch[-1:]; n = n if q else 6; G = []
     for y, hw, zt, lift in arch:
         zb = 1.405 + lift - o.z; G.append([o + V((hw * (1 if abs(c) < 1 else 1) * c * (1.0 + .10 * max(0, -s2)), y + .030 - .012 * (1 - abs(c)), (zt if s2 > 0 else -zb) * s2)) for c, s2 in [(cos(g), sin(g)) for g in [rad(-62 + 304 * j / n) for j in range(n + 1)]]])
     grid(m, G, lambda c: c - o - V((0, .02, 0)), W, sid=T(HEAD, PLAS)); inn = [[o + (p - o) * .955 for p in g] for g in G[:3]]; grid(m, inn, lambda c: o - c, dim(W, .30), sid=T(HEAD, PLAS)); grid(m, [G[0], inn[0]], (0, -1, 0), dim(W, 1), sid=T(HEAD, PLAS))
 
 def AUNTIE(m, q):
     """A loose blouse, trousers cut off at the shin, and dinner for six."""
-    i0 = trunk(m, q, [(.850, .205, .160, .160, .002), (.930, .204, .162, .162, .002), (1.030, .197, .156, .150, 0), (1.120, .190, .150, .138, 0), (1.210, .184, .146, .130, .002), (1.290, .176, .126, .126, .006), (1.350, .166, .102, .118, .010), (1.398, .146, .082, .104, .014), (1.434, .104, .066, .086, .016), (1.466, .060, .054, .060, .014)], TOP, 16, folds([(.85, .010), (1.0, .005), (1.2, .003), (1.35, 0)], 1, 1.3), bust=.014)
-    on = touch(m, i0); tag(m, i0, lambda c: (T(TRUNK, SKIN), W) if c.y < 0 and c.z > 1.372 + abs(c.x) * 1.1 or c.z > 1.445 else None); seat(m, q, BOT, 1.10, 1.1, .98)
+    i0 = trunk(m, q, [(.850, .205, .160, .160, .002), (.930, .204, .162, .162, .002), (1.030, .197, .156, .150, 0), (1.120, .190, .150, .138, 0), (1.210, .184, .146, .130, .002), (1.290, .176, .126, .126, .006), (1.350, .166, .102, .118, .010), (1.398, .146, .082, .104, .014), (1.434, .104, .066, .086, .016), (1.466, .060, .054, .060, .014)], BLOUSE, 16, folds([(.85, .010), (1.0, .005), (1.2, .003), (1.35, 0)], 1, 1.3), bust=.014)
+    on = touch(m, i0); seat(m, q, BOT, 1.10, 1.1, .98)
     legs(m, q, [(.290, .074, .074, .080, .004), (.400, .073, .073, .080, .003), (.500, .075, .080, .078, -.003), (.640, .083, .086, .092, 0), (.780, .092, .094, .106, .004), (.905, .082, .084, .096, .006)], BOT, 1.0, low=.290, wob=.004); legs(m, q, BARE, SKIN, .98, top=.40, wob=0, hollow=False)
     feet(m, q, "slipper", .92, (.10, .055, .035), (.055, .035, .025)); arms(m, q, 1.02, .225, 1.55)
     if q: strip(m, on, [(0, z) for z in (.862, 1.0, 1.15, 1.30, 1.37)], .018, T(TRUNK, TOP), dim(W, .85), off=.004); [face(m, [on(0, z, .010) + V((a, 0, b)) for a, b in ((-.007, 0), (0, -.007), (.007, 0), (0, .007))], (0, -1, 0), (.55, .5, .42), sid=T(TRUNK, OWN)) for z in (.93, 1.05, 1.17, 1.29)]
@@ -290,11 +301,11 @@ def COOK(m, q):
     # the apron stands off him: a bib, a wrap, and a hem at the shin
     ap = [(.440, .205, .190), (.600, .206, .188), (.780, .200, .178), (.930, .190, .160), (1.000, .182, .146)]; ap = ap if q else ap[::2]; n = 8 if q else 4; aa = [rad(-168 + 156 * j / n) for j in range(n + 1)]
     A = [[V((hw * cos(g), -abs(fr * sin(g)) ** 1 - .004 + .010 * sin(5*g + z*9) * (z < .9), z)) for g in aa] for z, hw, fr in ap]; grid(m, A, lambda c: (c.x, c.y - .01, 0), W, sid=T(TRUNK, ACC)); grid(m, [[p + V((0, .006, 0)) for p in r] for r in A], lambda c: (-c.x, -c.y, 0), dim(W, .35), sid=T(TRUNK, ACC))
-    bib = [[on(x, z, .012) for x in (-w, -w/3, w/3, w)] for z, w in ((1.000, .150), (1.120, .118), (1.240, .104), (1.330, .094))]; grid(m, bib if q else bib[::3], (0, -1, 0), W, sid=T(TRUNK, ACC))
+    bib = [[on(x, z, .017) for x in (-w, -w/2, 0, w/2, w)] for z, w in ((1.000, .150), (1.060, .130), (1.120, .118), (1.180, .110), (1.240, .104), (1.330, .092))]; grid(m, bib if q else bib[::5], (0, -1, 0), W, sid=T(TRUNK, ACC))
     if q:
-        for s in (-1, 1): strip(m, on, [(s*.088, 1.325), (s*.070, 1.400), (s*.060, 1.430)], .014, T(TRUNK, ACC), dim(W, .9), off=.008)
+        for s in (-1, 1): strip(m, on, [(s*.088, 1.325), (s*.070, 1.400), (s*.060, 1.430)], .014, T(TRUNK, ACC), dim(W, .9), off=.014)
         strip(m, on, [(-.165, 1.000), (-.08, .995), (0, .992), (.08, .995), (.165, 1.000)], .018, T(TRUNK, ACC), dim(W, .9), 1, .008); [face(m, [on(0, .992, .014, 1) + V((s*a, 0, b)) for a, b in ((0, 0), (.055, .025), (.075, -.004), (.050, -.030))], (0, 1, 0), dim(W, .9), sid=T(TRUNK, ACC)) for s in (-1, 1)]
-        for e in (-1, 1): strip(m, on, [(-.108, 1.432 if e < 0 else 1.44), (-.118, 1.34), (-.122, 1.22 if e < 0 else 1.28)], .066, T(TRUNK, OWN), (.42, .50, .52), e, .016)
+        for e in (-1, 1): strip(m, on, [(-.108, 1.432 if e < 0 else 1.44), (-.118, 1.34), (-.122, 1.22 if e < 0 else 1.28)], .066, T(TRUNK, OWN), (.42, .50, .52), e, .021)
         c = arm_at(-1, UP + FORE + GRIP); t = spin("y", rad(22)); at = lambda *p: c + t(V(p)); face(m, [at(.028, -.050, -.012), at(.028, -.050, -.004), at(.040, -.112, -.004), at(.040, -.112, -.012)], (1, 0, 0), (.62, .60, .56), sid=T(HOLD, OWN)); face(m, [at(.0275, -.050, -.012), at(.0275, -.050, -.004), at(.0395, -.112, -.004), at(.0395, -.112, -.012)], (-1, 0, 0), (.62, .60, .56), sid=T(HOLD, OWN)); ball(m, at(.041, -.116, -.008), .0062, (1.0, .24, .04), 5, 3, sid=T(HOLD, LIGHT))
 
 def TEE(m, q):
@@ -303,7 +314,7 @@ def TEE(m, q):
     on = touch(m, i0); seat(m, q, BOT, 1.02, 1.05, .98); legs(m, q, [(.470, .088, .090, .096, 0), (.590, .088, .090, .097, 0), (.740, .089, .092, .102, .003), (.905, .080, .084, .094, .005)], BOT, 1.0, low=.470, wob=.006, loose=True); legs(m, q, BARE, SKIN, 1.0, top=.64, low=.13, wob=0, hollow=False)
     legs(m, q, [(.062, .033, .039, .044, .006), (.105, .032, .034, .040, .006), (.150, .035, .036, .044, .007)], OWN, 1.06, top=.150, wob=0, col=(.58, .58, .56), hollow=False); feet(m, q, "trainer", 1.02, W, (.56, .56, .54), slot=ACC); arms(m, q, .97, .232, 1.55)
     if q:
-        for e in (-1, 1): strip(m, on, [(.085, 1.432), (.055, 1.33), (.000, 1.20), (-.070, 1.06), (-.140, .945)] if e < 0 else [(.085, 1.442), (.050, 1.33), (-.010, 1.20), (-.080, 1.06), (-.145, .945)], .032, T(TRUNK, OWN), (.050, .050, .055), e, .008)
+        for e in (-1, 1): strip(m, on, [(.085, 1.432), (.055, 1.33), (.000, 1.20), (-.070, 1.06), (-.140, .945)] if e < 0 else [(.085, 1.442), (.050, 1.33), (-.010, 1.20), (-.080, 1.06), (-.145, .945)], .032, T(TRUNK, OWN), (.050, .050, .055), e, .012)
         phone(m)
     bev(m, (-.215, .010, .885), (.085, .270, .210), .024 if q else 0, (.060, .062, .070), sid=T(TRUNK, OWN), taper=(.8, .94))
     if q: face(m, [V((-.2585, .010 + y, .885 + z)) for y, z in ((-.118, .010), (.118, .010), (.110, .088), (-.110, .088))], (-1, 0, .1), (.085, .088, .098), sid=T(TRUNK, OWN))
@@ -313,7 +324,7 @@ def TEE(m, q):
 
 def head(name, q, style, jaw=1.0, cheek=1.0, nose=1.0, brow=.30, old=0.0, lip=(.36, .165, .135), eye=1.0, lash=0.0, specs=False):
     """Skull, jaw, features, then hair as its own thickness over it. The face looks toward -Y. Nobody in particular."""
-    m = Mesh(("" if q else "f-") + name, False); m.loose, m.swing = [], (0, 0); o = np.array((0, -.030, 1.6120)); F = Flesh(.020); S, H = T(HEAD, SKIN), T(HEAD, HAIR)
+    m = Mesh(("" if q else "f-") + name, False); m.loose, m.swing = [], (0, 0); o = np.array((0, -.030, CROWN)); F = Flesh(.020); S, H = T(HEAD, SKIN), T(HEAD, HAIR)
     F.egg((0, .014, .020), (.0725, .0900, .0770)).egg((0, -.026, -.022), (.0550 * cheek, .0550, .0660), .03).egg((0, -.024, -.066), (.0430 * jaw, .0480, .0300), .03)
     F.egg((0, -.0695, -.0890), (.0165 * jaw, .0135, .0125), .022).limb([(-.026, -.0755, .0195, .0095), (.026, -.0755, .0195, .0095)], .018)
     F.limb([(0, -.0830, .0060, .0048), (0, -.0940 - .006 * nose, -.0250, .0080 * nose)], .011).egg((0, -.0800, -.0560), (.0190, .0095, .0105), .013)
@@ -322,7 +333,7 @@ def head(name, q, style, jaw=1.0, cheek=1.0, nose=1.0, brow=.30, old=0.0, lip=(.
     H0 = table((0, 35), (18, 32), (38, 26), (54, 12), (66, -12), (74, -9), (82, 5), (100, 7), (112, -16), (126, -36), (150, -45), (180, -47)); HL = {"crop": H0, "cap": table((0, 22), (54, 12), (66, -10), (74, -8), (82, 5), (100, 7), (112, -16), (126, -34), (180, -44)),
           "bald": table((0, 60), (54, 40), (66, 0), (74, -6), (82, 5), (100, 7), (112, -16), (126, -34), (150, -42), (180, -44)), "bob": table((0, 17), (30, 15), (46, 6), (180, -40)), "pony": table((0, 37), (18, 33), (38, 25), (54, 8), (66, -14), (74, -8), (82, 6), (100, 9), (112, -10), (126, -26), (180, -38)),
           "perm": table((0, 33), (18, 30), (38, 22), (54, 4), (66, -16), (82, -14), (100, -16), (126, -36), (180, -46))}[style]
-    line = lambda t: HL(abs(t)) + (7 * sin(rad(t * 3.2)) * (style == "crop") if abs(t) < 48 else 0) + 2.2 * sin(t * 1.9)
+    line = lambda t: HL(abs(t)) + ({"crop": 7 * sin(rad(t * 3.2)), "pony": 10 * sin(rad(t * 2.6 + 25)) - 3}.get(style, 0) * smooth(62, 40, abs(t))) + 2.2 * sin(t * 1.9)
     under = (lambda t: 90) if style == "bald" else (lambda t: 9 + max(line((t + d + 180) % 360 - 180) for d in range(-40, 41, 8)))
     aim = lambda t, e: (cos(rad(e)) * sin(rad(t)), -cos(rad(e)) * cos(rad(t)), sin(rad(e)))
     th = [0, 7, 15, 25, 38, 56, 84, 122, 180] if q else [0, 22, 56, 110, 180]; th = [-t for t in th[1:-1]][::-1] + th; n = len(th); C, D = [], []
@@ -344,7 +355,7 @@ def head(name, q, style, jaw=1.0, cheek=1.0, nose=1.0, brow=.30, old=0.0, lip=(.
             f(((.0160, -.0012), (.0240, -.0040), (.0350, -.0034), (.0445, .0012)), white, .0012); f(((.0160, -.0012), (.0445, .0012), (.0350, .0044), (.0240, .0040)), white, .0012); f(((.0236, -.0042), (.0352, -.0038), (.0356, .0046), (.0234, .0044)), dark, .0017)
             f(((.0140, -.0006), (.0236, .0036), (.0238, .0066 + lash), (.0150, .0014)), dim(dark, 1.3), .0022); f(((.0236, .0036), (.0356, .0040), (.0360, .0070 + lash), (.0238, .0066 + lash)), dim(dark, 1.3), .0022); f(((.0356, .0040), (.0462 + lash, .0010 + lash), (.0470 + lash, .0024 + lash), (.0360, .0070 + lash)), dim(dark, 1.3), .0022)
             b = [on(s*x, z, k) for x, z, k in ((.0130, .0212, .0016), (.0290, .0245, .0022), (.0470, .0200, .0030), (.0295, .0245 - .0042 * (1.3 - lash * 200), .0022), (.0135, .0165, .0016))]; face(m, [b[0], b[1], b[3], b[4]], (0, -1, 0), dim(W, brow), sid=S); face(m, [b[1], b[2], b[3]], (0, -1, 0), dim(W, brow * 1.15), sid=S)
-            l = [on(s*x, z, .0016) for x, z in ((0, -.0538), (.0110, -.0534), (.0215, -.0556), (.0110, -.0562), (0, -.0562))]; face(m, [l[0], l[1], l[3], l[4]], (0, -1, 0), (.17, .10, .12), sid=S); face(m, l[1:4], (0, -1, 0), (.25, .15, .17), sid=S)
+            l = [on(s*x, z, .0016) for x, z in ((0, -.0542), (.0110, -.0536), (.0222, -.0538), (.0110, -.0564), (0, -.0568))]; face(m, [l[0], l[1], l[3], l[4]], (0, -1, 0), (.17, .10, .12), sid=S); face(m, l[1:4], (0, -1, 0), (.25, .15, .17), sid=S)
     if style not in ("bob", "perm"):
         for s in (-1, 1):
             c = V((s*.0705, .0130, -.0060 - .003 * old)) + V(o); E = [c + V((s * a, y, z * (1 + .15 * old))) for a, y, z in ((.004, -.010, .020), (.012, .006, .031), (.018, .018, .018), (.015, .015, -.004), (.008, .002, -.027), (.003, -.008, -.018))]
@@ -378,7 +389,7 @@ def head(name, q, style, jaw=1.0, cheek=1.0, nose=1.0, brow=.30, old=0.0, lip=(.
     else:                                                                     # set on Sunday, holds till Thursday
         for f in fs:
             r = []; g = min(f, 1)
-            for t in th: e = 90 + (line(t) - 90) * (g if f <= 1 else .985); w = (.030 + .008 * sin(t * .1745 * 1.0 + (f * 9)) * sin(f * 12 + t * .05) + .010 * math.sin(math.pi * g)) if f <= 1 else -.012; r.append(P0(t, e, w) + V((0, .016 * (1 - g) ** 2, 0)))
+            for t in th: b = 1 if (th.index(t) + fs.index(f)) % 2 else -1; e = 90 + (line(t) + 3.5 * b * (g > .8) - 90) * (g if f <= 1 else .985); w = (.026 + .0062 * b * smooth(0, .3, g) + .012 * math.sin(math.pi * g)) if f <= 1 else -.012; r.append(P0(t, e, w) + V((0, .016 * (1 - g) ** 2, 0)))
             R.append(r)
     sweep(m, R[:-1], W, sid=H); [face(m, [R[-2][j], R[-2][(j+1) % K], R[-1][(j+1) % K], R[-1][j]], (0, 0, -1) if style != "bob" else (0, -.3, -1), dim(W, .6), sid=H) for j in range(K)]
     for i in range(i1, m.n): p = m.P[i]; m.C[i] = dim(m.C[i], .62 + .55 * lk(math.degrees(math.atan2(p[0] - o[0], -(p[1] - o[1]))), 6 * (p[2] - o[2])))
