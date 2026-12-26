@@ -77,29 +77,34 @@ Static, no build step. ES modules + import map, everything vendored.
 ```
 index.html            all copy, semantic, readable without JS
 css/                  sheet, fallback edition
-js/main.js            boot, scroll → camera, stops
+js/main.js            the page without the street: words, sheet, scroll, sound, and what was pressed too early
+js/pictures.js        the street in pictures: seen first, and what stays if the live one cannot come
+js/live.js            the live street, loaded on top: boot, the frame, input
 js/time.js            the clock: Rapier world now / world ahead, fork, fast-forward, history
-js/street.js          loads the GLB, materials, actors posed as functions of t
-js/shaders.js         one lighting model for static / dynamic / ground / neon / glass
+js/street.js          geometry, materials, pools of things posed as functions of t
+js/shaders.js         one lighting model for static / dynamic / ground / neon / people
+js/crowd.js           who walks where and what is on their mind; paths, wardrobe and people beside it
+js/rain.js glass.js steam.js   weather, windows that break and mend, windows you can write on
 js/ink.js             G-buffer → ballpoint
 js/post.js            bloom, grade
 js/sound.js           score, ambience, spatial effects
 js/stops/*.js         one file per shop: enter, leave, aim, act
-vendor/               three, rapier, meshopt decoder
-assets/               street.glb, lightmaps, textures, audio, stills
+vendor/               three, rapier
+assets/               street.bin, props.bin (own gzipped format), lightmaps, textures, audio, stills
 tools/                Blender, audio and capture scripts (not loaded by the page)
 ```
 
 **Frozen contracts**
 
-- World: metres, glTF Y-up. The street runs along **-Z**; door at z=0, x<0 is the left pavement.
+- World: metres, Y up. The street runs along **-Z**; door at z=0, x<0 is the left pavement.
 - `pose(t)`: anything that moves without physics is a pure function of time, so it can be posed at now and now+4.
 - Physics: fixed 1/60 step. `ahead` = snapshot of `now` stepped 240 times. Same binary, same input, same result.
   The drawing is therefore right by construction unless you interfere.
 - Lighting: albedo x baked irradiance (`lm_on`, `lm_off`, gamma-encoded) for the street; a baked ambient-cube strip
   for things that move. Wet ground is a live planar reflection.
-- Each stop exports `{enter, leave, frame, aim, act, primary}`; `primary` is also the visible button, so
-  everything works from a keyboard.
+- Each stop implements the interface at the top of `js/stops/index.js`. Whatever can be done to the street with a
+  pointer also has a button on the sheet, so everything works from a keyboard.
+- `forget()`: every stop can be put back as it was when you first walked up, which is what the Wipers do.
 
 ## Sound map
 

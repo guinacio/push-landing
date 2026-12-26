@@ -8,6 +8,10 @@
      pose(t, paper, opt)        put your things where they are at time t; `paper` means this is for the drawing
      view(t)                    what the sheet looks at, if not the same thing you do: { k, t, past, state }
      notes(sheet, at, t)        pen on top of the drawing; at(x, y, z) gives a point on it, or null
+     before(t2, view)           last word before the drawing is made, t2 being the moment it shows
+     hold(name, down)           a word that wants to be held rather than pressed
+     press(ray, e)  release(e)  a finger or button goes down on the street, and comes up
+     forget()                   be as you were when somebody first walked up: the Wipers ask for it
    Nothing outside this folder knows what a Watcher is. */
 export const IDS = ['door', 'watchers', 'movers', 'pushers', 'shadows', 'sniffs', 'shifters', 'bleeders', 'stitches', 'wipers', 'further', 'credits'];
 const FILES = import.meta.url.replace(/index\.js.*$/, '');

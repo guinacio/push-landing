@@ -33,7 +33,8 @@ where they will be.
 | `js/rain.js`, `js/glass.js`, `js/steam.js` | rain and the lights that show it, glass that breaks and mends, glass you can write on |
 | `js/ink.js`, `js/sheet.js` | drawing the sheet |
 | `js/scroll.js`, `js/walk.js` | scroll bar to street, street to camera |
-| `js/cast.js`, `js/crowd.js`, `js/lights.js` | what moves, what flickers |
+| `js/cast.js`, `js/lights.js` | what moves, what flickers |
+| `js/crowd.js`, `js/paths.js`, `js/wardrobe.js`, `js/people.js` | who is out tonight, where they walk, what they wear, how they stand |
 | `js/stops/` | one file per stop; the interface is at the top of `index.js` |
 | `js/sound.js`, `js/deck.js` | the score, the street's noise, your own tape, the film's score |
 | `tools/` | everything the assets were made with, and `check.py` |
@@ -48,6 +49,9 @@ too early, a box that must land where it was drawn, a lost graphics chip, no Jav
 ```
 uv run --no-project --with playwright python -X utf8 tools/check.py
 ```
+
+`node tools/crowd-test.mjs` walks the crowd through nine hundred visits without a browser, about eight minutes, and
+complains if anybody jumps, or is not where the sheet said they would be.
 
 ## Rebuilding the assets
 
