@@ -14,11 +14,13 @@
 export const VERSION = 1;
 export const PAGE = { w: 750, h: 1000 };
 export const PENCILS = ['black', 'grey', 'red', 'orange', 'yellow', 'green', 'blue', 'sky', 'purple', 'pink', 'brown'];
-export const LIMIT = { marks: 170, points: 2800, inLine: 60, line: 1400, words: 9, letters: 40, groups: 14, alt: 220, again: 3, strike: 3 };
+export const LIMIT = { marks: 170, points: 2800, inLine: 60, line: 1400, words: 9, letters: 40, groups: 14, alt: 220, again: 3, strike: 3, wax: 260000 };
 
 const NAME = /^[a-z0-9][a-z0-9 -]{0,23}$/, NUM = /^-?\d{1,4}(\.\d{1,2})?$/;
+/** printed quotes, dashes and dots as a hand writes them */
+export const byHand = s => s.normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...');
 // what the hand has letters for; everything else is left out
-const plain = (s, n) => s.normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\u2026/g, '...').replace(/[^\p{Script=Latin}0-9 .,!?'":;()+\-/=%&*]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const plain = (s, n) => byHand(s).replace(/[^\p{Script=Latin}0-9 .,!?'":;()+\-/=%&*]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const num = s => NUM.test(s) ? Number(s) : NaN;
 function points(s, least, most) {
@@ -59,17 +61,23 @@ export function line(m) {
   }
 }
 
+/** How far the pencil travels for a mark, more or less: a whole page is about 750 000 square units, a line across it 750. Twice the fullest real page is the limit. */
+export function wax(m) {
+  if (!m.pts) return m.k === 'write' ? m.text.length * m.s * 3 : 0; if (m.k === 'dot') return m.pts.length * 40; let l = 0; for (let i = 1; i < m.pts.length; i++) l += Math.hypot(m.pts[i][0] - m.pts[i - 1][0], m.pts[i][1] - m.pts[i - 1][1]); if (m.k === 'line') return l;
+  const x = m.pts.map(p => p[0]), y = m.pts.map(p => p[1]); return l + (Math.max(...x) - Math.min(...x)) * (Math.max(...y) - Math.min(...y)) / [0, 10.5, 8.4, 6.6, 5.4, 4.6][m.p];
+}
+
 /** Reads a stream of text as it comes, whatever the pieces are, and keeps count: a page has room for so much. */
 export class Reader {
-  constructor({ before = [] } = {}) { this.before = new Set(before); this.rest = ''; this.n = { marks: 0, points: 0, words: 0, groups: 0, again: 0, strike: 0, alt: 0 }; this.dropped = 0; this.full = false; }
+  constructor({ before = [] } = {}) { this.before = new Set(before); this.rest = ''; this.n = { marks: 0, points: 0, words: 0, groups: 0, again: 0, strike: 0, alt: 0, wax: 0 }; this.dropped = 0; this.full = false; }
   push(text) { this.rest += text; const out = []; let i; while ((i = this.rest.indexOf('\n')) >= 0) { const m = this.take(this.rest.slice(0, i)); this.rest = this.rest.slice(i + 1); if (m) out.push(m); } if (this.rest.length > LIMIT.line * 2) { this.rest = this.rest.slice(-LIMIT.line - 1); } return out; }
   end() { const m = this.take(this.rest); this.rest = ''; return m ? [m] : []; }
   take(s) {
     if (!s.trim()) return null; const m = read(s), n = this.n; if (!m || this.full) { this.dropped++; return null; }
     const over = m.k === 'alt' ? n.alt >= 1 : m.k === 'group' ? n.groups >= LIMIT.groups : m.k === 'write' ? n.words >= LIMIT.words : m.k === 'again' ? n.again >= LIMIT.again || !this.before.has(m.name) : m.k === 'strike' ? n.strike >= LIMIT.strike || !this.before.has(m.name) : false;
     if (over) { this.dropped++; return null; }
-    if (m.pts && n.points + m.pts.length > LIMIT.points || n.marks >= LIMIT.marks) { this.full = true; this.dropped++; return null; }
-    if (m.k === 'alt') n.alt++; else if (m.k === 'group') n.groups++; else { n.marks++; n.points += m.pts?.length || 0; if (m.k === 'write') n.words++; if (m.k === 'again') n.again++; if (m.k === 'strike') n.strike++; }
+    const w = wax(m); if (m.pts && n.points + m.pts.length > LIMIT.points || n.marks >= LIMIT.marks || n.wax + w > LIMIT.wax) { this.full = true; this.dropped++; return null; }
+    if (m.k === 'alt') n.alt++; else if (m.k === 'group') n.groups++; else { n.marks++; n.points += m.pts?.length || 0; n.wax += w; if (m.k === 'write') n.words++; if (m.k === 'again') n.again++; if (m.k === 'strike') n.strike++; }
     return m;
   }
 }

@@ -26,8 +26,23 @@
    "not-this": "Not this one. Try another.",
    "closed": "No new pages today. The old ones are still here.",
    "busy": "Somebody else has the pencil. Try again in a moment.",
-   "lost": "The pencil is not here. The old pages still are."
-  }
+   "lost": "The pencil is not here. The old pages still are.",
+   "torn": "This page is too torn to read."
+  },
+  "unkept": "This browser would not keep it: when you leave, this page is gone."
+ },
+ "help": {
+  "text": "If it is heavier than a drawing can carry, there are people to talk to:",
+  "links": [
+   {
+    "name": "findahelpline.com",
+    "url": "https://findahelpline.com"
+   },
+   {
+    "name": "Brasil: CVV, 188",
+    "url": "https://cvv.org.br"
+   }
+  ]
  },
  "pages": [
   {

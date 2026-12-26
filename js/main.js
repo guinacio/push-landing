@@ -39,7 +39,7 @@ sheet.links.forEach((a, i) => a.addEventListener('click', e => { e.preventDefaul
 app.walk.arrived = i => { if (app.follow) { sheet.show(i); sheet.focus(i); } app.follow = false; };       // whoever came by keyboard is put down at the heading
 
 // The notebook in the watch shop needs neither the street nor its place in it: it opens in the picture edition too.
-let book; $('book').addEventListener('click', async e => { const b = e.currentTarget; try { book ||= again(async () => { if (!document.querySelector('[href="css/book.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'css/book.css' })); return (await import('./book/book.js')).load({ still }); }); const k = await book; k.closed = () => b.focus({ preventScroll: true }); k.open(); } catch (x) { book = null; console.warn('notebook', x.message); app.say('watchers', 'The notebook is stuck shut. Try it once more.'); } });
+let book; $('book').addEventListener('click', async e => { const b = e.currentTarget; try { const k = await (book ||= again(async () => (await import('./book/book.js')).load({ still }))); if (k.box.open) return; k.closed = () => b.focus({ preventScroll: true }); k.open(); app.say('watchers', ''); } catch (x) { book = null; console.warn('notebook', x.message); app.say('watchers', 'The notebook is stuck shut. Try it once more.'); } });
 
 const pictures = app.pictures = new Pictures(app);
 // after the first paint: the ear, then the street. A context that a processor would have to fake is worse than the pictures.

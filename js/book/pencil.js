@@ -57,16 +57,16 @@ function scribble(m, r) {
 }
 
 /** A word too long for the page starts further left, and then is written smaller. */
-export function fitted(m) { const w = width(m.text), room = PAGE.w - 36, s = Math.min(m.s, room / w); return { s, x: Math.max(18, Math.min(m.x, PAGE.w - 18 - w * s)), w: w * s }; }
+export function fitted(m, W = PAGE.w) { const e = Math.min(18, m.x), w = width(m.text), s = Math.min(m.s, (W - 2 * e) / w); return { s, x: Math.max(e, Math.min(m.x, W - e - w * s)), w: w * s }; }
 
 /** Every pull of a mark, in the order the hand makes them: { c, w, pts: [[x, y, pressure]...], fast }. */
-export function pulls(m, r) {
+export function pulls(m, r, W) {
   const own = (pts, p = m.p, w = WIDE[p], lift) => ({ c: m.c, w, pts: lean(pts, p, r, lift) });
   switch (m.k) {
     case 'line': { const p = through(m.pts), out = [own(shaky(p, r))]; if (m.p >= 4 && m.pts.length < 24) { const o = [(r() - .5) * 4.5, (r() - .5) * 4.5], cut = Math.floor(r() * p.length * .12); out.push(own(shaky(p.slice(cut, p.length - Math.floor(r() * p.length * .1)).map(([x, y]) => [x + o[0], y + o[1]]), r, 1.3), m.p - 1)); } return out; }      // pressed hard is gone over twice
     case 'fill': return scribble(m, r).map(p => ({ ...own(shaky(through(p, 9), r, .8), m.p, WIDE[m.p] * 1.25, .15), fast: 2.6 }));
     case 'dot': return m.pts.map(([x, y]) => { const n = 7 + m.p * 2, R = 1.2 + m.p * .75; return own(Array.from({ length: n }, (_, i) => { const a = i * 1.35, q = R * (i / n) * (.7 + r() * .6); return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }), m.p, WIDE[m.p], .05); });
-    case 'write': { const f = fitted(m); return written(m.text, f.x, m.y, f.s, r).map(p => own(shaky(through(p, 3), r, Math.min(.5, f.s / 90)), m.p, Math.min(WIDE[m.p], 1.7 + f.s * .055), .12)); }
+    case 'write': { const f = fitted(m, W); return written(m.text, f.x, m.y, f.s, r).map(p => own(shaky(through(p, 3), r, Math.min(.5, f.s / 90)), m.p, Math.min(WIDE[m.p], 1.7 + f.s * .055), .12)); }
   }
   return [];
 }

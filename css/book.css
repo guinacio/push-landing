@@ -1,11 +1,14 @@
-/* The notebook, open over the street. */
-.book{border:0;padding:0;margin:auto;background:none;color:#26231f;max-width:none;max-height:none;width:min(1080px,96vw);height:min(94vh,860px);height:min(94dvh,860px);overflow:visible}
+/* The notebook, open over the street, which stays where it is meanwhile. */
+:root:has(.book[open]){overflow:hidden;scrollbar-gutter:stable}
+.book{border:0;padding:0;margin:auto;background:none;color:#26231f;max-width:none;max-height:none;width:min(1080px,96vw);height:min(94vh,860px,(96vw - 262px)*1.333);height:min(94dvh,860px,(96vw - 262px)*1.333);overflow:visible}
 .book[open]{display:grid;grid-template-columns:minmax(260px,340px) auto;grid-template-rows:100%;gap:0;justify-content:center;align-items:stretch}
 .book::backdrop{background:rgba(6,5,8,.72)}
 .book .page{height:100%;aspect-ratio:3/4;padding:10px 12px 12px 0;background:var(--cover);border-radius:0 6px 6px 0;box-shadow:0 30px 70px rgba(0,0,0,.6)}
 .book .leaf{display:block;width:100%;height:100%;border-radius:0 3px 3px 0}
 .book .side{order:-1;display:flex;flex-direction:column;gap:12px;min-height:0;padding:26px 24px 20px;margin:0;background:linear-gradient(270deg,rgba(70,55,35,.28),transparent 9%),#eae4d4;border:solid var(--cover);border-width:10px 0 12px 12px;border-radius:6px 0 0 6px;overflow:auto}
-.book .asked{display:block;width:100%;flex:1 1 200px;min-height:90px;max-height:330px}
+.book .side>*{flex-shrink:0}      /* what does not fit is scrolled to, never squeezed */
+.book .asked{display:block}.book [hidden]{display:none}
+.book .title:not(.aside){font-weight:600;overflow-wrap:anywhere}
 .book .told{min-height:1.5em;color:#4a443a}.book .told:empty{min-height:0}
 .book .help{display:flex;flex-wrap:wrap;gap:4px 18px}.book a{color:#1c3590;padding:8px 0}
 .book form{display:grid;gap:8px;margin-top:auto}.book label{font-weight:600}
@@ -13,8 +16,10 @@
 .book button{appearance:none;border:1px solid #6b6250;border-radius:2px;background:none;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:600}
 .book .small{font-size:13px;line-height:1.4;color:#4a443a;margin:0}
 .book .go{background:#26231f;color:#f3eee0;border-color:#26231f}.book button:disabled{opacity:.45;cursor:default}
-.book .turns{display:flex;flex-wrap:wrap;gap:8px}.book .shut{align-self:start;border-color:transparent;padding-left:0;text-decoration:underline;text-underline-offset:3px}
+.book .turns{display:flex;flex-wrap:wrap;gap:8px}.book .shut{border-color:transparent;padding-inline:4px;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:680px) and (min-width:761px){.book .side{padding-block:14px 8px;gap:7px}.book form{gap:6px}}
 @media (max-aspect-ratio:1/1),(max-width:760px){
-  .book{width:100vw;height:100vh;height:100dvh;overflow:auto;background:#eae4d4}
-  .book[open]{display:block}.book .page{height:auto;width:100%;padding:0 0 8px;border-radius:0;box-shadow:none}.book .side{border:0;border-radius:0;background:#eae4d4;padding:14px 18px 24px;overflow:visible}.book .asked{flex:none;height:110px}
+  .book{width:100%;height:100vh;height:100dvh;overflow:auto;background:#eae4d4}
+  .book[open]{display:block}.book .page{height:auto;width:100%;padding:0 0 8px;border-radius:0;box-shadow:none}.book .side{border:0;border-radius:0;background:#eae4d4;padding:14px 18px 24px;overflow:visible}
 }
+@media (forced-colors:active){.book .asked,.book .leaf{forced-color-adjust:none;background:#eae4d4}.book .page,.book .side{border:1px solid CanvasText}}
