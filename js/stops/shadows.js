@@ -1,6 +1,6 @@
 // What a Shadow stands over cannot be drawn. An umbrella waits for you in a tin by the door; the sheet only draws the tin.
 import * as THREE from 'three';
-const TIN = [5.02, .145, -39.75], HOME = new THREE.Vector3(TIN[0] + .03, .60, TIN[2]), Zup = new THREE.Vector3(0, 0, 1), Side = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(); let app; const at = HOME.clone(), to = HOME.clone();
+const TIN = [4.92, .145, -38.40], HOME = new THREE.Vector3(TIN[0] + .03, .78, TIN[2]), Zup = new THREE.Vector3(0, 0, 1), Side = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), RED = [.50, .030, .022]; let app; const at = HOME.clone(), to = HOME.clone();
 const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 export default {
   setup(a) { app = a; this.o = 0; this.open = false; this.lift = 0; a.street.pool('brollystand', 1, .5); },
@@ -17,10 +17,10 @@ export default {
     at.lerp(to, 1 - Math.exp(-dt * 7)); const D = app.street.dry; D.set(at.x, at.z, this.open ? .95 * this.o : 0, at.y); if (here || this.o > .01) app.sound?.shelter?.(this.o * .85);
   },
   pose(t, paper) {
-    app.street.pools.brollystand.put(...TIN, 1.12, 0, Math.sin(-.42), 0, Math.cos(-.42)); app.cast.shadow.put(TIN[0], TIN[1] + .012, TIN[2], .7); if (paper) return;
+    app.street.pools.brollystand.put(...TIN, 1.2, 0, Math.sin(-.42), 0, Math.cos(-.42)); app.cast.shadow.put(TIN[0], TIN[1] + .012, TIN[2], .7); if (paper) return;
     // in the tin it stands on its head, so it turns over on the way to your hand
     const e = smooth(this.o * 1.1), up = smooth((.45 - Math.hypot(at.x - HOME.x, at.z - HOME.z)) / .45) * (1 - e), sw = app.still ? .03 : Math.sin(t * 1.3) * .05 * e; q.setFromAxisAngle(Zup, (Math.PI + .13) * up + (.06 + sw * .5) * (1 - up)); q.multiply(q2.setFromAxisAngle(Side, sw * 2 + .10 * up));
-    app.cast.umbrella.put(at.x, at.y, at.z, 1.32 + .38 * e, q.x, q.y, q.z, q.w, .045, .045, .058, .08 + .92 * this.o + .05 * this.lift);
+    app.cast.umbrella.put(at.x, at.y, at.z, 1.46 + .24 * e, q.x, q.y, q.z, q.w, ...RED, .15 + .85 * this.o + .04 * this.lift);
   },
   before(t2, v) { this.on = app.walk.bound === 4 && this.o > .05 && !v.past; if (!this.on) app.ink.u.uHole.value.z = 0; },
   notes(s, pt, t, cam) {

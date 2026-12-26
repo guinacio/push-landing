@@ -11,7 +11,7 @@ def leaf(m, a, b, w, up, col):
     """One folded leaf: a quad creased along the line from stalk to tip, seen from both sides."""
     a, b = V(a), V(b); s = (b - a).cross(V(up)); s = s.normalized() * w if s.length > 1e-6 else V((w, 0, 0)); c = a.lerp(b, .42); n = s.cross(b - a).normalized() * w * .35
     if n.z < 0: n = -n
-    p = [a, c + s + n, b, c - s + n]; m.quad(*p, col=col, uv=UV, dens=1); m.quad(p[0], p[3], p[2], p[1], col=dim(col, .75), uv=UV, dens=1)
+    p = [a, c + s + n, b, c - s + n]; e = (p[1] - p[0]).cross(p[3] - p[0]).normalized() * -.003; m.quad(*p, col=col, uv=UV, dens=1); m.quad(*[v + e for v in (p[0], p[3], p[2], p[1])], col=dim(col, .75), uv=UV, dens=1)      # never two faces in one place: the bake would shade both black
 
 def plant(m, o, rg, near):
     """o: where the middle of the pot stands. near: 2 at the first floor, 0 where nobody will ever count leaves."""
@@ -28,7 +28,7 @@ def plant(m, o, rg, near):
     elif kind == "snake":           # upright blades with a pale edge
         for k in range(q(10)):
             a = 2.4 * k; b = top + V((math.cos(a), math.sin(a), 0)) * r * .55 * (k % 3) / 2; t = b + V((math.cos(a) * .10, math.sin(a) * .10, rg.uniform(.28, .50))); s = V((-math.sin(a), math.cos(a), 0)) * .026 * big; c1, mid = shade(), b.lerp(t, .55) - V((math.cos(a), math.sin(a), 0)) * .02
-            for u, v, w0, w1, cc in ((b, mid, .8, 1.1, c1), (mid, t, 1.1, .12, mix(c1, (.35, .36, .10), .35))): m.quad(u - s*w0, u + s*w0, v + s*w1, v - s*w1, col=cc, uv=UV, dens=1); m.quad(u + s*w0, u - s*w0, v - s*w1, v + s*w1, col=dim(cc, .75), uv=UV, dens=1)
+            for u, v, w0, w1, cc in ((b, mid, .8, 1.1, c1), (mid, t, 1.1, .12, mix(c1, (.35, .36, .10), .35))): m.quad(u - s*w0, u + s*w0, v + s*w1, v - s*w1, col=cc, uv=UV, dens=1); e = V((math.cos(a), math.sin(a), 0)) * -.003; m.quad(u + s*w0 + e, u - s*w0 + e, v - s*w1 + e, v + s*w1 + e, col=dim(cc, .75), uv=UV, dens=1)
     elif kind == "kumquat":         # left over from New Year, still trying
         c0 = top + V((0, 0, .30)); m.cyl(top, c0, .011, sides=3, col=(.16, .10, .05), dens=1)
         for k in range(q(28)):
@@ -76,3 +76,26 @@ def heap(m, o, sz, rz, rg):
         P = [[at(math.cos(math.tau * j / n) * R(j % n, r) * w * .55, math.sin(math.tau * j / n) * R(j % n, r) * w * .50, z * h * 1.35) for j in range(n + 1)] for z, r in B]
         for i in range(len(B) - 1):
             for j in range(n): m.quad(P[i][j], P[i][j + 1], P[i + 1][j + 1], P[i + 1][j], col=(.030, .030, .034) if rg.random() < .8 else (.06, .06, .066), uv=UV)
+
+def garment(m, at, kind, col, k=1.0, hanger=False):
+    """Something on a hanger or a peg, seen from both sides. at(x, z, o): x across it, z from the pole (down is negative), o out of its plane (x cross o is up).
+    The cloth falls in folds: each strip leans the other way, which is all the light needs."""
+    def sheet(rows, col, o=0.0):
+        n = len(rows[0]) - 1; P = [[[at(x * k, r[-1] * k, (o + (.030 if j % 2 else -.012) * min(1, -r[-1] * 2.2) + g) * k) for j, x in enumerate(r[:-1])] for r in rows] for g in (-.006, .006)]
+        for i in range(len(rows) - 1):
+            for j in range(n - 1):
+                c = dim(col, 1.08 if j % 2 else .84)
+                for A, w_ in zip(P, (1, .9)): q = (A[i][j], A[i + 1][j], A[i + 1][j + 1], A[i][j + 1]); m.quad(*(q if w_ == 1 else q[::-1]), col=dim(c, w_), uv=UV, dens=5)
+    if kind == "towel": sheet([(-.21, -.07, .07, .21, 0), (-.21, -.07, .07, .21, -.62)], col); return
+    if kind == "trousers":
+        sheet([(-.18, -.06, .06, .18, 0), (-.20, -.07, .07, .20, -.26)], col)
+        for s in (-1, 1): sheet([tuple(sorted((s * .20, s * .10, s * .005))) + (-.24,), tuple(sorted((s * .19, s * .12, s * .05))) + (-.70,)], col, .004)
+        return
+    L = .86 if kind == "jacket" else .64; w = .22
+    sheet([(-.07, -.03, .03, .07, .0), (-.20, -.08, .08, .20, -.055), (-w, -.08, .08, w, -.30), (-w * 1.02, -.09, .09, w * 1.02, -L)], col)
+    for s in (-1, 1): a = [(s * .19, s * .23, -.05), (s * .215, s * .30, -.24), (s * .23, s * .31, -.62 if kind == "jacket" else -.30)]; sheet([tuple(sorted(r[:2])) + (r[2],) for r in a], dim(col, .9), -.016)
+    if kind == "jacket":            # shirt front, lapels, tie
+        for o in (-1, 1):
+            f = lambda *p: [at(x * k, z * k, o * .050 * k) for x, z in p]; q = f((-.065, -.01), (0, -.36), (.065, -.01), (.065, -.01)); m.quad(*(q if o < 0 else q[::-1]), col=(.62, .62, .60), uv=UV, dens=5)
+            q = [at(x * k, z * k, o * .056 * k) for x, z in ((-.012, -.02), (-.016, -.30), (.016, -.30), (.012, -.02))]; m.quad(*(q if o < 0 else q[::-1]), col=(.30, .03, .03), uv=UV, dens=5)
+    if hanger: p = at(0, 0, 0); m.tube([p, at(0, .05 * k, 0), at(.02 * k, .075 * k, 0)], .004, col=(.4, .4, .4), sides=3, dens=1)

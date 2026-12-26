@@ -29,7 +29,7 @@ vec3 around(vec3 w, vec3 r, float lod, float soft){ float on = uSign[6], st = li
   else { float y = r.y / max(.12, -r.x), z = w.z * .09 + r.z / max(.2, -r.x); vec3 a = mix(vec3(1., .10, .05), vec3(.08, .9, .35), smoothstep(.45, .55, noise(vec2(z * 2.1, 3.)))); a = mix(a, vec3(1., .45, .12), smoothstep(.55, .62, noise(vec2(z * 2.7 + 5., 9.)))); a = mix(a, vec3(1., .10, .5), smoothstep(.62, .68, noise(vec2(z * 1.7 + 11., 1.))));
     float s = smoothstep(.42, .75, noise(vec2(z * 5.3, y * 2.2 + 4.))); c = a * s * 1.9 * smoothstep(-.05, .22, y) * smoothstep(2.6, 1.1, y) + a * .22 * smoothstep(.0, -.35, y) * noise(vec2(z * 6., y * 1.3)) + vec3(.030, .024, .034); c *= st; }
   // the tube along the lintel, and the pale canopy that it lights
-  vec2 d = vec2(5.88, 3.06) - w.xy, f = r.xy / max(1e-3, length(r.xy)); float t = dot(d, f), m = abs(d.x * f.y - d.y * f.x) / max(.2, t), z = w.z + r.z / max(1e-3, length(r.xy)) * t; if (t > 0.) c += TUBE * on * smoothstep(1.2, .0, abs(z + 59.) - 2.95) * (5.5 * smoothstep(.02 + soft, .0, m) + .55 * smoothstep(.55, .0, m));
+  vec2 d = vec2(5.88, 3.06) - w.xy, f = r.xy / max(1e-3, length(r.xy)); float t = dot(d, f), m = abs(d.x * f.y - d.y * f.x) / max(.2, t), z = w.z + r.z / max(1e-3, length(r.xy)) * t; if (t > 0.) c += TUBE * on * smoothstep(1.2, .0, abs(z + 59.) - 2.95) * (5.5 * .03 / (.03 + soft * soft * 2.) * smoothstep(.02 + soft, .0, m) + .55 * smoothstep(.55, .0, m));
   return mix(c, vec3(.05, .045, .035) * (on + st), smoothstep(-.25, -.8, r.y)); }
 // the row of gold things, seen in the steel in front of them: five soft pillars
 float row5(vec3 w, vec3 r, float soft){ float a = 0.; for (int i = 0; i < 5; i++) { vec3 o = uCats[i].xyz - w; float t = dot(o.xz, r.xz) / max(1e-4, dot(r.xz, r.xz)), y = r.y * t, d = length(o.xz - r.xz * t); if (t > 0.) a = max(a, uCats[i].w * smoothstep(.17 + soft * y, .10 - soft * y * .3, d) * smoothstep(.62 + soft, .40, y)); } return a; }
@@ -40,6 +40,7 @@ void main(){ vec3 tex = vK > .5 ? texture(uTex, vec3(vUv, vK)).rgb : vec3(1.), a
   // light that arrives: the baked street, the tube overhead, the shop behind, red from the digits
   vec3 t = vec3(5.88, 3.06, vW.z) - vW; float D = length(t); vec3 L = vL * 1.2 + TUBE * on * (.55 * clamp(dot(n, t / D) * .85 + .15, 0., 1.) / D + .06) + on * vec3(.30, .24, .16) * clamp(n.x * .6 + .4, 0., 1.) * .5 + on * vec3(.8, .05, .02) * .16 * clamp(dot(n, normalize(vec3(.4, 1.1, clamp(-59. - vW.z, -1., 1.)))), 0., 1.);
   float lod = mix(mix(4.5, 3.2, gold), 5.4, steel); vec3 e = around(vW, r, lod, mix(mix(.03, .016, gold), .10, steel));
+  if (steel > .5 && vW.x < 5.545) e = mix(vL * .5 + TUBE * on * .30, e, smoothstep(.85, .97, n.y));      // the rolled edge is a pixel wide: no sparkle
   vec3 F = mix(vec3(.045 + .75 * fr), mix(alb, vec3(1.), fr * .8), max(gold, steel)); float body = mix(mix(1., .34, gold), .22, steel);
   vec3 c = alb * L * body + e * F * mix(1., ao, .85) * mix(mix(.55, 1.15, gold), .62, steel); if (glass > .5) c = alb * L * .85 + e * (.05 + .95 * fr);
   if (vM == 6. && gild < .5) c = alb * L * .30 + (alb + .02) * 2.6 * around(vW, normalize(refract(-V, n, .72)), 3., .03) + e * (.06 + .94 * fr);

@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Vector
 from kit import *
 import inside, clutter
+from extras import dim
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORK, OUT = ARGS[0], ARGS[1]
@@ -198,8 +199,9 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
                 walls.tube([f(a - .2, zz, -.10), f(c + .3, zz + .05, -1.05)], .016, col=(.6, .5, .3), sides=4)
                 for q in range(rg.randint(2, 5)):
                     t = (q + .6) / 5.5; hh = a - .2 + (wd + .5) * t; dd = -.10 - .95 * t; ww = .24; col = rg.choice(CLOTHES)
-                    walls.quad(f(hh - ww, zz - .62, dd + .05), f(hh + ww, zz - .60, dd - .05), f(hh + ww, zz, dd - .04), f(hh - ww, zz, dd + .04), col=col, dens=6)
-                    walls.quad(f(hh + ww, zz - .60, dd - .04), f(hh - ww, zz - .62, dd + .06), f(hh - ww, zz, dd + .05), f(hh + ww, zz, dd - .03), col=col, dens=6)
+                    zp = zz + .05 * t - .015; e = Vector((wd + .5, -.95)).normalized(); at = lambda x, z, o: f(hh + e.x * x - e.y * o, zp + z, dd + e.y * x + e.x * o)
+                    if k < 2: clutter.garment(walls, at, ("shirt", "towel", "trousers", "shirt")[(q + k + b) % 4], dim(col, .8), 1.05)
+                    else: walls.quad(at(-ww, -.62, 0), at(ww, -.60, 0), at(ww, 0, 0), at(-ww, 0, 0), col=col, dens=4); walls.quad(at(ww, -.60, 0), at(-ww, -.62, 0), at(-ww, 0, 0), at(ww, 0, 0), col=col, dens=4)
         fbox(walls, f, -w/2, w/2, z - .07, z + .07, -.12, 0, faces="ftb", mat="concrete", col=(.75, .75, .72))
     top = z0 + floors * H
     fbox(walls, f, -w/2, w/2, top, top + .9, -.10, .25, faces="flrtk", mat="concrete", col=(.7, .7, .7))
@@ -301,7 +303,9 @@ def build_shops():
     # 1 Watchers, left
     f = lot(-1, 9, 5, 0, seed=3)
     shell(f, -1, "watch", 0, 1, emit=1.25, rng=.9, back=1.5, strip=(.8, 1, .95))
-    fbox(walls, f, -SH + .1, .9, KH, .85, -.35, .3, mat="white", col=(.04, .16, .11))          # display bench
+    fbox(walls, f, -SH + .1, .9, KH, .85, -.35, .3, faces="lr", col=(.03, .11, .075)); fbox(walls, f, -SH + .1, .9, KH, .20, -.33, .3, faces="f", col=(.03, .03, .03))      # the counter: cupboards below, a lit case above
+    fq(walls, f, -SH + .1, .9, .20, .50, -.35, mat="watch", uv=(.335, .004, .965, .098)); fq(walls, f, -SH + .1, .9, .50, .85, -.35, mat="watch", uv=(.335, .100, .965, .238), emit=.55, sid=1)
+    fbox(walls, f, -SH + .1, .9, .485, .505, -.362, -.35, faces="ftb", col=(.50, .37, .13))
     fbox(walls, f, -SH + .1, .9, .85, .90, -.38, .3, col=(.75, .6, .25))
     for r in range(3):
         for q in range(18):
@@ -340,7 +344,7 @@ def build_shops():
     fbox(walls, f, -.80, .80, 1.90, 2.95, .30, .42, col=(.08, .08, .08)); fq(walls, f, -.78, .78, 1.92, 2.93, .295, mat="misc", uv=(0, 1 - 620/1024, 640/1024, 1 - 200/1024), emit=1.7, sid=6)
     # the counter comes out to meet you: the same red marble as in the picture, chipped where people lean. What is on it is in cats.py
     fbox(walls, f, -2.97, 2.97, KH, .25, -.60, .8, faces="flr", col=(.05, .05, .055))
-    for q in range(4): a, b = -2.99 + 5.98 * q / 4, -2.99 + 5.98 * (q + 1) / 4; fq(walls, f, a, b, .25, 1.0, -.66, mat="money", uv=(.022 + .947 * q / 4, .004, .022 + .947 * (q + 1) / 4, .242))
+    for q in range(4): a, b = -2.99 + 5.98 * q / 4, -2.99 + 5.98 * (q + 1) / 4; fq(walls, f, a, b, .25, 1.0, -.66, mat="money", uv=(.022 + .947 * q / 4, .004, .022 + .947 * (q + 1) / 4, .242), emit=.12, sid=6)
     for h in (-2.99, 2.99): walls.quad(*(lambda k: k if h < 0 else k[::-1])([f(h, .25, .8), f(h, .25, -.66), f(h, 1.0, -.66), f(h, 1.0, .8)]), mat="money", uv=(.05, .0, .25, .24))
     for q in range(5): h = -2.97 + 5.94 * q / 4; fbox(walls, f, h - .014, h + .014, .25, 1.0, -.668, -.655, faces="flr", col=(.46, .47, .47))
     # 7 Bleeders, left
@@ -357,9 +361,9 @@ def build_shops():
     # 9 Wipers, right
     f = lot(1, 89, 6, 2, seed=29)
     shell(f, 1, "laundry", 8, 9, emit=1.2, rng=1.5, back=2.4, strip=(.85, .97, 1))
-    for q in range(13):      # finished suits hung outside, against every bylaw
-        h = 1.0 + q * .15; g = .75 + .2 * ((q * 7) % 3) / 3
-        walls.quad(f(h, 1.25, -.62), f(h, 1.25, -.12), f(h, 2.35, -.20), f(h, 2.35, -.54), col=(g, g, g * 1.03) if q % 3 else (.10, .11, .16), dens=6)
+    for q in range(8):      # finished suits hung outside, against every bylaw, turned a little so that they are suits from the road
+        h = .98 + q * .255; g = .74 + .05 * (q % 3); at = lambda x, z, o: f(h - o * .78 + x * .62, 2.36 + z, -.37 + x * .78 + o * .62)
+        clutter.garment(walls, at, "jacket", ((g, g, g * 1.02), (.06, .07, .14), (.17, .13, .10), (.10, .10, .11))[(0, 1, 2, 0, 3, 1, 0, 2)[q]], 1.12, True)
     walls.tube([f(.8, 2.42, -.37), f(3.0, 2.42, -.37)], .016, col=(.6, .6, .6))
 
 def build_fillers():
@@ -465,8 +469,11 @@ def build_furniture():
         railing(s, a, b)
     for s, y in ((-1, 14.2), (1, 34.3), (-1, 54.2), (1, 74.4), (-1, 95.0)): lamp(s, y)
     for s, y in ((1, 24.3), (-1, 44.0), (1, 64.2), (-1, 84.6)):       # litter bins, orange, always
-        x = s * (KERB + .45); walls.cyl((x, y, KH), (x, y, 1.05), .26, sides=12, col=(.95, .28, .03)); walls.cyl((x, y, 1.05), (x, y, 1.22), .28, r2=.14, sides=12, col=(.35, .10, .35), cap=True)
-        walls.cyl((x, y, .84), (x, y, .97), .265, sides=12, col=(.02, .02, .02))
+        x = s * (KERB + .45); O, P = (.80, .20, .02), (.24, .06, .26); C = lambda a, b, r, r2, c, **k: walls.cyl((x, y, a), (x, y, b), r, r2=r2, sides=14, col=c, **k)
+        C(KH, .20, .235, .235, (.02, .02, .02)); C(.20, .80, .25, .265, O); C(.80, .815, .265, .285, dim(O, .7)); C(.815, .875, .285, .285, (.035, .035, .035)); C(.875, .90, .285, .27, dim(O, .7)); C(.90, 1.10, .27, .27, O); C(1.10, 1.13, .295, .295, P); C(1.13, 1.25, .295, .16, P); C(1.25, 1.27, .16, .16, (.05, .05, .05), cap=True)
+        for a in range(4):      # a mouth on every side, and the white band somebody has already stuck a card over
+            t = math.pi / 2 * a + .2; e, u = Vector((math.cos(t), math.sin(t), 0)), Vector((-math.sin(t), math.cos(t), 0)); o = Vector((x, y, 0)) + e * .276; Q = lambda w, z0, z1, c, d=0.0: walls.quad(*[o + e * d + u * i * w + Vector((0, 0, z)) for i, z in ((-1, z0), (1, z0), (1, z1), (-1, z1))], col=c, dens=6)
+            Q(.115, .925, 1.065, (.012, .012, .012)); Q(.10, .46, .66, (.62, .62, .58), -.012)
     for s, y in ((-1, 4.6), (1, 45.4), (-1, 95.6)):                    # street name plates
         x = s * (KERB + .35); f = frame((x, y, 0), (1, 0, 0), (0, 1, 0))
         for q in (-.55, .55): walls.tube([f(q, KH), f(q, 1.0)], .025, col=(.4, .4, .4))
@@ -547,7 +554,7 @@ def stool_mesh():
     for q in range(4):
         a = math.tau * (q + .5) / 4; m.cyl((.19*math.cos(a), .19*math.sin(a), -.235), (.13*math.cos(a), .13*math.sin(a), .17), .026, r2=.034, sides=5, col=c)
     m.tube([(.165*math.cos(math.tau*k/12), .165*math.sin(math.tau*k/12), -.08) for k in range(12)], .012, col=c, closed=True)
-    return m
+    return grounded(m, .235, reach=.2)
 
 def box_mesh(name, w, d, h, tint=(1, 1, 1)):
     m = Mesh(name, False); k = tuple(a * b for a, b in zip((.60, .41, .24), tint))
@@ -558,20 +565,27 @@ def box_mesh(name, w, d, h, tint=(1, 1, 1)):
     for s in (-1, 1): m.box((0, s * (d/2 + e/2), h * .22), (.10, e, .035), col=(.12, .08, .05), faces="yY")
     return m
 
+def grounded(m, h, **k):
+    """extras.settle, for a mesh whose origin is its middle, h above the ground."""
+    from extras import settle
+    m.P = [(x, y, z + h) for x, y, z in m.P]; settle(m, **k); m.P = [(x, y, z - h) for x, y, z in m.P]; return m
+
 def bag_mesh():
-    m = Mesh("bag", False); w, d, h = .62, .36, .46
-    n = 11
-    for k in range(n):       # red, white, blue
-        c = [(.75, .08, .08), (.85, .85, .85), (.10, .20, .55), (.85, .85, .85)][k % 4]; x0, x1 = -w/2 + w*k/n, -w/2 + w*(k+1)/n
-        for s in (-1, 1):
-            q = [(x0, s*d/2, -h/2), (x1, s*d/2, -h/2), (x1, s*d/2*.8, h/2), (x0, s*d/2*.8, h/2)]
-            m.quad(*(q if s < 0 else reversed(q)), col=c)
-        m.quad((x0, -d/2*.8, h/2), (x1, -d/2*.8, h/2), (x1, d/2*.8, h/2), (x0, d/2*.8, h/2), col=c)
+    """Red, white and blue, woven, indestructible, full."""
+    m = Mesh("bag", False); w, d, h = .62, .36, .46; ring, n = [], 0; S = [(.66, .05, .05), (.78, .78, .76), (.06, .13, .42), (.78, .78, .76)]
+    def side(p, q, k): return [Vector(p).lerp(Vector(q), i / k) for i in range(k)]
+    ring = side((-w/2, -d/2), (w/2, -d/2), 13) + side((w/2, -d/2), (w/2, d/2), 7) + side((w/2, d/2), (-w/2, d/2), 13) + side((-w/2, d/2), (-w/2, -d/2), 7); n = len(ring)
+    def at(j, t): p = ring[j % n]; b = 1 + .07 * math.sin(math.pi * t) + .010 * math.sin(j * 2.1 + t * 7); k = (.94 + .06 * min(1, t * 6)) * b; return (p.x * k, p.y * k * (1 - .34 * max(0, t - .62) / .38), -h/2 + h * t + (.012 * math.sin(j * 1.7) if t > .9 else 0))
+    T = (0, .12, .40, .70, .90, 1.0)
+    for a, b in zip(T, T[1:]):
+        for j in range(n): m.quad(at(j, a), at(j + 1, a), at(j + 1, b), at(j, b), col=S[j % 4] if j % 2 else tuple(v * .97 for v in S[j % 4]))
+    for j in range(13): m.quad(at(j, 1), at(j + 1, 1), at(32 - j, 1), at(33 - j, 1), col=S[j % 4])
+    m.box((0, 0, h/2 + .004), (w * .96, .018, .010), col=(.05, .05, .06), faces="xXyYZ"); m.box((w * .36, -.006, h/2 + .010), (.03, .012, .008), col=(.6, .55, .4))
     for s in (-1, 1):
-        q = [(s*w/2, -d/2, -h/2), (s*w/2, d/2, -h/2), (s*w/2, d/2*.8, h/2), (s*w/2, -d/2*.8, h/2)]; m.quad(*(q if s > 0 else reversed(q)), col=(.80, .80, .82))
-        m.tube([(-.12, s*.10, h/2), (-.10, s*.10, h/2 + .09), (.10, s*.10, h/2 + .09), (.12, s*.10, h/2)], .012, col=(.75, .08, .08))
+        for x in (-.13, .13): m.box((x, s * (d/2 * 1.045), .02), (.034, .008, h * .86), col=(.60, .05, .05), faces="xXyYZ")
+        m.tube([(-.13, s*.125, h/2 - .03), (-.115, s*.115, h/2 + .06), (-.05, s*.10, h/2 + .10), (.05, s*.10, h/2 + .10), (.115, s*.115, h/2 + .06), (.13, s*.125, h/2 - .03)], .012, col=(.60, .05, .05), sides=5)
     m.quad((-w/2, d/2, -h/2), (w/2, d/2, -h/2), (w/2, -d/2, -h/2), (-w/2, -d/2, -h/2), col=(.2, .2, .2))
-    return m
+    return grounded(m, h/2, reach=.25)
 
 def trolley_mesh():
     m = Mesh("trolley", False); g = (.55, .60, .66)
@@ -582,13 +596,22 @@ def trolley_mesh():
     return m
 
 def crate_mesh():
-    m = Mesh("crate", False); c = (.06, .22, .55); w, d, h = .46, .34, .28
-    for z, hh in ((-h/2 + .05, .10), (h/2 - .04, .08)):
-        m.box((0, -d/2, z), (w, .02, hh), col=c); m.box((0, d/2, z), (w, .02, hh), col=c); m.box((-w/2, 0, z), (.02, d, hh), col=c); m.box((w/2, 0, z), (.02, d, hh), col=c)
-    for x in (-w/2, -w/6, w/6, w/2):
-        for y in (-d/2, d/2): m.box((x, y, 0), (.03, .03, h), col=c)
-    m.box((0, 0, -h/2 + .01), (w, d, .02), col=tuple(v * .6 for v in c))
-    return m
+    """A bottle crate: ribbed, with a hand hole at each end and a grid inside."""
+    from extras import bev
+    m = Mesh("crate", False); c = (.035, .13, .40); w, d, h = .46, .34, .28
+    for z, hh, o in ((-h/2 + .055, .11, 0), (h/2 - .035, .07, .006)):
+        for s in (-1, 1): bev(m, (0, s*d/2, z), (w + 2*o, .018 + o, hh), .004, c); bev(m, (s*w/2, 0, z), (.018 + o, d + 2*o, hh), .004, c)
+    for q in range(7):
+        x = -w/2 + w*q/6
+        for s in (-1, 1): m.box((x, s*(d/2 + .003), 0), (.022, .020, h*.96), col=c, faces="xXyY")
+    for q in range(5):
+        y = -d/2 + d*q/4
+        for s in (-1, 1):
+            if q != 2: m.box((s*(w/2 + .003), y, 0), (.020, .022, h*.96), col=c, faces="xXyY")
+    for s in (-1, 1): m.box((0, s*(d/2 + .0125), -h/2 + .056), (w*.52, .002, .066), col=(.66, .64, .56), faces="yY")
+    for x in (-w/6, w/6): m.box((x, 0, -.02), (.008, d - .02, h*.62), col=tuple(v * .6 for v in c), faces="xXZ")
+    m.box((0, 0, -.02), (w - .02, .008, h*.62), col=tuple(v * .6 for v in c), faces="yYZ"); m.box((0, 0, -h/2 + .01), (w, d, .02), col=tuple(v * .6 for v in c))
+    return grounded(m, h/2, reach=.2)
 
 def bottle_mesh():
     m = Mesh("bottle", False); c = (.05, .32, .14)
