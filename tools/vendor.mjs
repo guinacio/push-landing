@@ -2,7 +2,7 @@
 // three 0.188.0 (only what the page uses) and rapier3d-compat 0.21.0 with its wasm pulled out and gzipped.
 import { build } from 'esbuild'; import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path';
 const N = process.argv[2], T = path.join(N, 'three-0.188.0/package'), R = path.join(N, 'dimforge-rapier3d-compat-0.21.0/package');
-const names = `WebGLRenderer WebGLRenderTarget Scene Mesh BufferGeometry BufferAttribute InstancedBufferGeometry InstancedBufferAttribute RawShaderMaterial
+const names = `WebGLRenderer WebGLRenderTarget Scene Mesh BufferGeometry BufferAttribute InstancedBufferGeometry InstancedBufferAttribute InstancedInterleavedBuffer InterleavedBufferAttribute RawShaderMaterial
 PerspectiveCamera OrthographicCamera Camera DataArrayTexture DataTexture Texture CanvasTexture Vector2 Vector3 Vector4 Quaternion Euler Matrix4 Color Raycaster Plane
 GLSL3 HalfFloatType FloatType UnsignedByteType RGBAFormat LinearFilter LinearMipmapLinearFilter NearestFilter RepeatWrapping ClampToEdgeWrapping
 SRGBColorSpace LinearSRGBColorSpace NoColorSpace NoBlending NormalBlending AdditiveBlending CustomBlending FrontSide BackSide DoubleSide DynamicDrawUsage REVISION`.split(/\s+/);

@@ -132,16 +132,59 @@ void main(){ vec3 alb = vC.rgb * (vK > .5 ? texture(uTex, vec3(vUv, vK)).rgb : v
   vec3 c = alb * vL * mix(1.15, .75, metal) + env * mix(vec3(.05 + fr), alb * 1.6 + fr * .5, metal) * uGloss + vL * fr * .3 + alb * vC.a * 1.4;
   o0 = vec4(haze(c, vW), 1.); o1 = vec4(0.); }`;
 
-// people: iP = position + heading, iQ = stride phase, umbrella openness, height, look, iC = coat, iF as above
-export const personVert = VHEAD + PROBE + /* glsl */`
-in vec4 iP, iQ, iC, iF; out vec3 vW, vN, vL; out vec2 vUv; out vec4 vC, vF; flat out float vK; flat out float vId;
-void main(){ vec3 p = position, n = oct(nor); int part = int(ks.y + .5); float s = sin(iQ.x) * .52 * iQ.w;
-  if (part == 1 || part == 2) { float a = part == 1 ? s : -s; float k = p.y > .44 ? 1. : 1.; vec3 o = vec3(0., .84, 0.); p -= o; float ca = cos(a), sa = sin(a); p = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); n = vec3(n.x, n.y * ca - n.z * sa, n.y * sa + n.z * ca); p += o; p.y += max(0., a) * .05 * step(p.y, .3); }
-  if (part == 3) { float a = mix(.9, 0., iQ.y); vec3 o = vec3(.2, 1.36, 0.); p -= o; float ca = cos(a), sa = sin(a); p = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); p += o; }
-  if (part == 4 && iF.w < .5) p = vec3(0., 1., 0.); p.y += abs(cos(iQ.x)) * .03 * iQ.w; p *= iQ.z; float c = cos(iP.w), sn = sin(iP.w);
-  p = vec3(p.x * c + p.z * sn, p.y, -p.x * sn + p.z * c) + iP.xyz; n = vec3(n.x * c + n.z * sn, n.y, -n.x * sn + n.z * c);
-  vW = p; vN = n; vL = probe(p, normalize(n)); bool coat = col.r > .98 && col.g > .98; vC = vec4(coat ? iC.rgb : part == 4 ? (iF.w < 1.5 ? vec3(.40, .035, .03) : iF.w < 2.5 ? vec3(.50, .48, .44) : vec3(.10, .09, .08)) : part == 1 || part == 2 ? col.rgb * (.35 + iC.r) : col.rgb, 0.); vF = iF; vK = 0.; vUv = vec2(0.); vId = fract(float(gl_InstanceID) * .29 + .07);
-  gl_Position = iF.z > .5 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+// People. One skeleton for everybody (tools/blender/people.py builds round it, js/people.js poses it), measured in metres
+// for somebody 1.70 tall, left is +x, facing +z. aP = position + part, aN = normal + two weights, aC = shade + what it is made of.
+// iP = place + heading, iA = top + size, iB = bottom + skin, iF = red (or -1, past), lamplight, who, accessories,
+// jL jR = left and right arm, jT = trunk, jH = head, all turns; jA = right leg (hip, knee, foot) + left elbow, jB = left leg + right elbow,
+// jC = size of the head, swing of what hangs from the hands (across, along), pattern of the cloth
+export const BONE = { hip: .905, knee: .490, ankle: .085, spine: .98, neck: 1.470, sho: [.172, 1.372], up: .275, fore: .245, grip: .062, out: 22 * Math.PI / 180 };
+export const personVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix;
+in vec4 aP, aN, aC, iP, iA, iB, iF, jL, jR, jT, jH, jA, jB, jC; out vec3 vW, vN, vL, vR; out vec4 vC, vF; flat out float vId; flat out vec4 vM;
+vec3 oct(vec2 e){ vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * vec2(n.x >= 0. ? 1. : -1., n.y >= 0. ? 1. : -1.); return normalize(n); }
+` + PROBE + /* glsl */`
+vec2 turn(vec2 q, float a){ float c = cos(a), s = sin(a); return vec2(q.x * c + q.y * s, q.y * c - q.x * s); }          // (y, z): positive swings what hangs down forward
+vec3 about(vec3 k, float a, vec3 v){ float c = cos(a); return v * c + cross(k, v) * sin(a) + k * dot(k, v) * (1. - c); }
+vec4 part(vec4 q, float w){ return normalize(vec4(q.xyz * w, mix(1., q.w, w))); }
+const vec3 ACCENT[8] = vec3[8](vec3(.045,.045,.050), vec3(.34,.045,.035), vec3(.055,.085,.17), vec3(.40,.33,.22), vec3(.07,.13,.10), vec3(.50,.49,.46), vec3(.42,.24,.05), vec3(.16,.08,.05));
+const vec3 HAIR[4] = vec3[4](vec3(.026,.021,.020), vec3(.060,.034,.022), vec3(.17,.165,.165), vec3(.40,.39,.38));
+void main(){ vec3 p = aP.xyz, n = oct(aN.xy); int b = int(aP.w + .5), m = int(aC.a * 255. + .5), bits = int(iF.w + .5); float w1 = aN.z, w2 = aN.w; vec3 rest = p;
+  bool gone = (b == 6 && (bits & 1) == 0) || (b == 7 && (bits & 2) == 0) || (b == 8 && (bits & 4) == 0) || (b == 9 && (bits & 8) == 0);
+  if (b == 1 || b == 2) { vec3 J = b == 1 ? jA.xyz : jB.xyz; float k = min(w2 * 2., 1.), f = max(w2 * 2. - 1., 0.); vec2 q = p.yz;
+    if (f > 0.) q = turn(q - vec2(${BONE.ankle}, 0.), J.z * f) + vec2(${BONE.ankle}, 0.);
+    q = turn(q - vec2(${BONE.knee}, 0.), -J.y * k) + vec2(${BONE.knee}, 0.); p.yz = turn(q - vec2(${BONE.hip}, 0.), J.x * w1) + vec2(${BONE.hip}, 0.); n.yz = turn(n.yz, J.x * w1 - J.y * k + J.z * f); }
+  else if (b == 0 && w2 > 0.) {                          // cloth over two moving legs: in front it goes with the foremost, behind with the hindmost
+    float l = jB.x, r = jA.x, f = clamp(p.z / .11, -1., 1.), a = mix(r, l, clamp(p.x / .16, -.5, .5) + .5); a = f > 0. ? mix(a, max(l, r), f) : mix(a, min(l - jB.y * .30, r - jA.y * .30), -f); a *= w2; p.yz = turn(p.yz - vec2(${BONE.hip}, 0.), a) + vec2(${BONE.hip}, 0.); n.yz = turn(n.yz, a * .8); }
+  else if ((b >= 3 && b <= 4) || (b >= 6 && b <= 8)) { bool L = b == 3 || b == 6; float x = L ? 1. : -1., e = L ? jA.w : jB.w; vec4 q = L ? jL : jR; vec3 S = vec3(x * ${BONE.sho[0]}, ${BONE.sho[1]}, 0.), d = vec3(x * ${Math.sin(BONE.out).toFixed(5)}, ${(-Math.cos(BONE.out)).toFixed(5)}, 0.), k = vec3(d.y, -d.x, 0.), E = S + d * ${BONE.up};
+    if (b == 6 || b == 7) { vec3 H = S + d * ${(BONE.up + BONE.fore + BONE.grip).toFixed(4)}, h = rot(q, about(k, e, H - E) + E - S) + S; vec3 o = p - H, N = vec3(0., ${BONE.spine}, 0.); o.xz -= o.y * jC.yz; p = rot(jT, h - N) + N + o; }        // it hangs straight down from wherever the hand is
+    else { p = about(k, e * w2, p - E) + E; q = part(q, w1); p = rot(q, p - S) + S; n = rot(q, about(k, e * w2, n)); } }
+  else if (b == 5 || b == 9) { vec4 q = part(jH, w1); vec3 N = vec3(0., ${BONE.neck}, 0.); p = rot(q, (p - N) * mix(1., jC.x, w1)) + N; n = rot(q, n); w1 = 1.; }
+  if (b == 0 || (b >= 3 && b != 6 && b != 7)) { vec4 q = part(jT, b == 0 ? w1 : 1.); vec3 N = vec3(0., ${BONE.spine}, 0.); p = rot(q, p - N) + N; n = rot(q, n); }
+  float c = cos(iP.w), s = sin(iP.w); p *= iA.w; p = vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) + iP.xyz; n = normalize(vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s));
+  // skin: from porcelain to a life outdoors
+  vec3 skin = mix(vec3(.60, .41, .315), vec3(.33, .195, .125), iB.w); int h = (bits >> 4) & 3, g = (bits >> 6) & 7;
+  vec3 alb = m == 1 || m == 6 ? iA.rgb : m == 2 ? iB.rgb : m == 3 ? skin : m == 4 ? HAIR[h] : m == 5 ? ACCENT[g] : vec3(1.);
+  vW = p; vN = n; vR = rest; vC = vec4(aC.rgb * alb, m == 7 ? 1. : 0.); vF = iF; vId = fract(iF.z * .29 + float(m) * .043 + .07); vL = uInk > .5 ? vec3(0.) : probe(p, n);
+  // shine of it, how much light comes through, pattern and its scale
+  vM = vec4(m == 6 ? .75 : m == 4 ? .32 : m == 3 ? .20 : .10, m == 6 ? .55 : m == 3 ? .18 : m == 1 ? .10 : 0., m == 1 ? jC.w : 0., 0.);
+  gl_Position = gone ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+export const personFrag = FHEAD + /* glsl */`
+in vec3 vW, vN, vL, vR; in vec4 vC, vF; flat in float vId; flat in vec4 vM;
+// woven or printed: 1 stripes round, 2 a check, 3 small flowers, 4 pinstripe, 5 dots
+vec3 cloth(vec3 c, vec3 r, float k){ vec2 q = vec2(r.x + r.z * .6, r.y); vec3 pale = mix(c, vec3(.52, .50, .46), .72), deep = c * .30;
+  if (k < 1.5) return mix(c, dot(c, LUM) > .2 ? vec3(.055, .065, .11) : pale, smoothstep(.42, .5, abs(fract(q.y * 15.) - .5)) * step(abs(r.x), .3));
+  if (k < 2.5) { vec2 g = smoothstep(.30, .34, abs(fract(q * 13.) - .5)); return mix(mix(c, deep, .45 * g.x), pale, .5 * g.y); }
+  if (k < 3.5) { vec2 g = q * 23., i = floor(g); vec2 o = vec2(hash(i), hash(i + 7.)) * .5 + .25; float d = length(fract(g) - o), h = hash(i + 3.); return mix(c, h < .4 ? vec3(.50, .46, .40) : h < .7 ? vec3(.40, .07, .09) : vec3(.10, .20, .14), step(.25, h) * smoothstep(.27, .20, d)); }
+  if (k < 4.5) return mix(c, vec3(.10, .13, .22), .55 * smoothstep(.40, .48, abs(fract(q.x * 48.) - .5)));
+  vec2 g = q * 26.; g.x += .5 * floor(mod(g.y, 2.)); return mix(c, vec3(.55, .53, .48), smoothstep(.24, .17, length(fract(g) - .5))); }
+void main(){ vec3 alb = vC.rgb, n = normalize(vN), V = normalize(uCam - vW); float d = distance(vW, uCam);
+  if (uInk > .5) { ink(n, vId, vW, dot(alb, LUM) * 1.25, max(vF.x, 0.), max(-vF.x, 0.)); return; }
+  if (vM.z > .5) alb = mix(cloth(alb, vR, vM.z), alb, smoothstep(9., 17., d));
+  float fr = pow(clamp(1. - dot(n, V), 0., 1.), 4.); vec3 r = reflect(-V, n), L = vL;
+  // under the lamps of a tram the street counts for less: warm, from above, and less of it lower down
+  float lamp = vF.y; L = mix(L, L * .30 + vec3(1., .80, .50) * (.10 + .30 * max(0., n.y * .6 + .5) + .07 * max(0., dot(n, V))), lamp);
+  float bands = pow(noise(vec2(r.z * 4.2 + vW.z * .5, r.y * 2.6 + r.x)), 3.) * 5. + smoothstep(.55, .95, r.y) * 1.4;
+  vec3 c = alb * L * 1.18 + L * bands * (.05 + fr) * vM.x + L * fr * (.16 + .4 * vM.y) + alb * L.brg * vec3(.9, .55, .5) * vM.y * .5 * pow(1. - abs(dot(n, V)), 2.) + vC.rgb * vC.a * 2.2;
+  o0 = vec4(haze(c, vW), 1.); o1 = vec4(0.); }`;
 
 // soft contact shadows, one quad per thing
 export const blobVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; in vec4 iB; out vec2 q; out float a;
