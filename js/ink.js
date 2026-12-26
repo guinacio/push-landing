@@ -53,7 +53,7 @@ export class Ink {
   draw(street, cam, ctx) {
     const r = this.r; U.uInk.value = 1; street.rain.visible = street.halo.visible = false; if (street.shadow) street.shadow.m.visible = false;
     const G = street.scene.children.filter(o => o.userData.glass); for (const o of G) { o.material.blending = THREE.NoBlending; o.material.depthWrite = true; }
-    r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(street.scene, cam);
+    street.see(cam); r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(street.scene, cam);
     for (const o of G) { o.material.blending = THREE.CustomBlending; o.material.depthWrite = false; }
     U.uInk.value = 0; street.rain.visible = street.halo.visible = true; if (street.shadow) street.shadow.m.visible = true;
     r.setRenderTarget(null); const pr = r.getPixelRatio(); r.setViewport(0, 0, this.w / pr, this.h / pr); r.setScissor(0, 0, this.w / pr, this.h / pr); r.setScissorTest(true); r.clear(); this.s.render(r); r.setScissorTest(false);

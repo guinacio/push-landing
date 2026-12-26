@@ -20,7 +20,7 @@ vec3 agx(vec3 v){ const mat3 A = mat3(.842479062253094, .0423282422610123, .0423
   v = A * max(v, 1e-6); v = clamp(log2(v), -12.47393, 4.026069); v = (v + 12.47393) / 16.5; vec3 x2 = v * v, x4 = x2 * x2;
   return 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + .4298 * x2 + .1191 * v - .00232; }
 vec3 agxOut(vec3 v){ const mat3 B = mat3(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116); return B * v; }
-float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float h(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){ vec2 u = vUv, asp = vec2(uRes.x / uRes.y, 1.); float ca = .0006;
   for (int i = 0; i < 4; i++) { vec4 w = uWave[i]; if (w.w <= 0.) continue; vec2 d = (u - w.xy) * asp; float l = length(d), r = (l - w.z) / .10; float f = exp(-r * r) * w.w; u -= normalize(d + 1e-5) / asp * f * .055; ca += f * .004; }
   u += (vec2(h(vec2(uT, 1.)), h(vec2(uT, 2.))) - .5) * uShake * .012;

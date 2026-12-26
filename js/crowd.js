@@ -2,7 +2,7 @@
 // which is why the paper can ask where they will be in four seconds and get a true answer.
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const rand = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const COATS = [[.05, .05, .07], [.16, .17, .20], [.30, .26, .20], [.08, .12, .24], [.36, .07, .06], [.09, .18, .14], [.42, .40, .36], [.22, .10, .16]];
+const COATS = [[.05, .05, .07], [.16, .17, .20], [.30, .26, .20], [.08, .12, .24], [.25, .055, .05], [.06, .11, .09], [.36, .34, .31], [.14, .07, .11]];
 const BROLLY = [[.03, .03, .04], [.55, .04, .05], [.05, .10, .32], [.05, .24, .16], [.70, .52, .06], [.42, .10, .30], [.55, .55, .58], [.10, .10, .12], [.62, .22, .05]];
 
 export class Crowd {
@@ -41,18 +41,19 @@ export class Crowd {
     for (const p of this.people) {
       const s = this.where(p, t, o), y = Math.abs(s.x) > 3.4 ? .14 : 0, h = p.h, c = Math.cos(s.yaw), n = Math.sin(s.yaw), r = busy && p.local ? 1 : 0;
       people.put(s.x, y, s.z, s.yaw, s.ph, s.open, h, s.amp, ...p.coat, 1, r, 0, 0, p.bag);
-      const lx = .20 * h, lz = (.225 - .12 * (1 - s.open)) * h, ly = (1.235 - .55 * (1 - s.open)) * h + .55 * s.open + .05, tx = s.x + lx * c + lz * n, tz = s.z - lx * n + lz * c;
-      const k = .06 * Math.sin(p.i * 3.3), k2 = .10; brolly.put(tx, y + ly + (1 - s.open) * .45, tz, .98, k2 * c * .5 + k, 0, -k2 * n * .5 + k, 1, ...p.bro, .1 + .9 * s.open, r);
+      // the fist holds the handle; open, the umbrella stands on it, shut, it hangs from it with its point down
+      const f = 1 - s.open, a = f * 3.0 + .09, up = Math.cos(a) * .60, fw = Math.sin(a) * .60, lx = .20 * h, lz = (.225 - .183 * f) * h + fw, ly = (1.235 - .129 * f) * h + up, k = .055 * Math.sin(p.i * 3.3) * s.open, sa = Math.sin(a / 2);
+      brolly.put(s.x + lx * c + lz * n, y + ly, s.z - lx * n + lz * c, .98, sa * c + k, 0, -sa * n + k, Math.cos(a / 2), ...p.bro, .1 + .9 * s.open, r);
       shadow?.put(s.x, y + .012, s.z, .62);
     }
   }
 }
 
 // ------------------------------------------------------------------ the tram
-const V = 5.6, R = 5.5, ARC = R * Math.PI / 2;
+export const TRAMS = 4; const V = 5.6, R = 5.5, ARC = R * Math.PI / 2;
 export class Tram {
-  constructor() { this.runs = []; this.half = [.96, 2.1, 4.25]; }
-  call(t, until = 6.2, z = -9) { this.runs = this.runs.filter(r => t - r < 40); this.runs.push(t + until - this.#s(z) / V); }      // timed to be in front of you in `until` seconds
+  constructor() { this.runs = []; this.n = 0; this.half = [.96, 2.1, 4.25]; }      // runs: { t: when it set off, slot: which of the four trams }
+  call(t, until = 6.2, z = -9) { this.runs = this.runs.filter(r => t - r.t < 34); this.runs.push({ t: t + until - this.#s(z) / V, slot: this.n++ % TRAMS }); }      // timed to be in front of you in `until` seconds
   #s(z) { return 14 + ARC + (-z - (2 + R)); }
   // comes out of the side street by the cafe, down the middle, off to the right at the hotel
   at(s) {
@@ -62,7 +63,9 @@ export class Tram {
     if (s < ARC) { const a = s / R; return [R - Math.cos(a) * R, -(109 - R) - Math.sin(a) * R, -a]; } s -= ARC;
     return s < 16 ? [R + s, -109, -Math.PI / 2] : null;
   }
-  pose3(t) { for (let i = this.runs.length - 1; i >= 0; i--) { const p = this.at((t - this.runs[i]) * V); if (p) return p; } return null; }
-  pose = t => { const p = this.pose3(t); return p && [p[0], 2.14, p[1], p[2]]; };
-  draw(t, pool, red) { const p = this.pose3(t); if (p) pool.put(p[0], .0, p[1], 1, 0, Math.sin(p[2] / 2), 0, Math.cos(p[2] / 2), 1, 1, 1, 1, red ? 1 : 0); return p; }
+  // the newest one that is on the street
+  pose3(t) { for (let i = this.runs.length - 1; i >= 0; i--) { const p = this.at((t - this.runs[i].t) * V); if (p) return p; } return null; }
+  all(t) { return this.runs.map(r => this.at((t - r.t) * V)).filter(Boolean); }
+  mover(slot) { return { half: this.half, pose: t => { for (const r of this.runs) if (r.slot === slot) { const p = this.at((t - r.t) * V); if (p) return [p[0], 2.14, p[1], p[2]]; } return null; } }; }
+  draw(t, pool, red) { const A = this.all(t); for (const p of A) pool.put(p[0], .0, p[1], 1, 0, Math.cos(p[2] / 2), 0, -Math.sin(p[2] / 2), 1, 1, 1, 1, red ? 1 : 0); return A; }      // the model looks the other way, hence the half turn
 }

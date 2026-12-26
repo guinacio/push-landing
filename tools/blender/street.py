@@ -615,84 +615,6 @@ def cat_mesh():
     ball(m, (-.095, -.05, -.05), (.030, .045, .055), g, 8, 6); m.box((-.075, -.105, -.075), (.075, .012, .10), col=(.95, .75, .2))
     return m
 
-def umbrella_mesh(name="umbrella"):
-    """Open canopy, eight panels, ribs. Tip at +0.32; handle foot at -0.62."""
-    m = Mesh(name, False); n, R = 8, .56
-    def P(i, j):
-        t = j / 4; a = math.tau * (i / n); sag = 0
-        r = R * math.sin(t * 1.25) / math.sin(1.25); z = .30 - .24 * (1 - math.cos(t * 1.25)) / (1 - math.cos(1.25)); return Vector((r*math.cos(a), r*math.sin(a), z))
-    for i in range(n):
-        for j in range(4):
-            a, b, c, d = P(i, j), P(i+1, j), P(i+1, j+1), P(i, j+1)
-            if j == 3: mid = (c + d) / 2 * .93; mid.z = (c.z + d.z) / 2 + .015
-            m.quad(d, c, b, a, col=(1, 1, 1)); m.quad(a, b, c, d, col=(.7, .7, .7))
-        m.tube([P(i, j) * .99 for j in range(5)], .004, col=(.25, .25, .25), sides=3)
-        q = P(i, 2) * .98; m.tube([(0, 0, .06), q], .003, col=(.3, .3, .3), sides=3)
-    m.cyl((0, 0, -.55), (0, 0, .36), .007, sides=5, col=(.3, .3, .3))
-    m.tube([(0, 0, -.50), (0, 0, -.60), (.03, 0, -.645), (.065, 0, -.63), (.07, 0, -.59)], .012, col=(.25, .12, .05), sides=5)
-    return m
-
-def person_mesh():
-    """Anyone. S marks the part: 0 body, 1 and 2 legs, 3 the arm with the umbrella, 4 bag."""
-    m = Mesh("person", False); coat, skin, trouser, shoe = (1, 1, 1), (.62, .44, .34), (.13, .14, .18), (.05, .05, .05)
-    prof = [(.80, .165, .115), (.92, .175, .12), (1.05, .165, .11), (1.20, .19, .12), (1.36, .215, .115), (1.44, .17, .095), (1.49, .07, .06)]
-    n = 12
-    for (z0, a0, b0), (z1, a1, b1) in zip(prof, prof[1:]):
-        for k in range(n):
-            q0, q1 = math.tau*k/n, math.tau*(k+1)/n
-            m.quad((a0*math.cos(q0), b0*math.sin(q0), z0), (a0*math.cos(q1), b0*math.sin(q1), z0), (a1*math.cos(q1), b1*math.sin(q1), z1), (a1*math.cos(q0), b1*math.sin(q0), z1), col=coat,
-                   normals=[(math.cos(q), math.sin(q), .1) for q in (q0, q1, q1, q0)], sid=0)
-    m.cyl((0, 0, 1.46), (0, -.01, 1.54), .048, sides=8, col=skin); ball(m, (0, -.012, 1.625), (.078, .092, .108), skin, 10, 7)
-    ball(m, (0, .012, 1.648), (.088, .100, .102), (.05, .04, .04), 10, 7)
-    for s, part in ((-1, 1), (1, 2)):
-        i0 = len(m.S)
-        m.cyl((s*.082, 0, .84), (s*.085, 0, .44), .082, r2=.058, sides=7, col=trouser); m.cyl((s*.085, 0, .44), (s*.085, .01, .08), .058, r2=.042, sides=7, col=trouser)
-        m.box((s*.085, -.045, .035), (.085, .235, .07), col=shoe); m.S[i0:] = [part] * (len(m.S) - i0)
-    m.tube([(-.205, 0, 1.38), (-.245, .02, 1.12), (-.225, -.05, .88)], .042, col=coat, sides=6); ball(m, (-.222, -.055, .85), .040, skin, 6, 5)
-    i0 = len(m.S)
-    m.tube([(.205, 0, 1.38), (.255, -.03, 1.14), (.205, -.21, 1.22)], .042, col=coat, sides=6); ball(m, (.200, -.225, 1.235), .040, skin, 6, 5); m.S[i0:] = [3] * (len(m.S) - i0)
-    i0 = len(m.S); m.box((-.235, -.03, .66), (.07, .26, .30), col=(.75, .12, .10)); m.S[i0:] = [4] * (len(m.S) - i0)
-    return m
-
-def tram_mesh():
-    """A double-deck tram in our own livery. Travels along Y, length 8.6."""
-    m = Mesh("tram", False); G, C, K = (.03, .22, .12), (.86, .80, .62), (.05, .05, .05); w, l = 1.92, 8.6
-    hw, hl = w/2, l/2
-    m.box((0, 0, .32), (w - .3, l - 1.6, .24), col=K)
-    for y in (-1.5, -.4, .4, 1.5):
-        for x in (-.55, .55): m.cyl((x - .05, y, .26), (x + .05, y, .26), .26, sides=12, col=(.2, .2, .2), cap=True)
-    m.box((0, 0, .92), (w, l, .98), col=G); m.box((0, 0, 1.43), (w + .02, l + .02, .06), col=C)
-    m.box((0, 0, 2.62), (w, l, .56), col=G); m.box((0, 0, 2.36), (w + .02, l + .02, .05), col=C)
-    m.box((0, 0, 4.08), (w, l, .26), col=G); m.box((0, 0, 4.26), (w - .3, l - .5, .10), col=(.45, .45, .42))
-    for z0, z1 in ((1.46, 2.34), (2.90, 3.95)):
-        n = 7
-        for x in (-hw, hw):
-            for k in range(n + 1):
-                y = -hl + .06 + (l - .12) * k / n; m.box((x * .985, y, (z0+z1)/2), (.07, .10, z1 - z0), col=C)
-            m.box((x * .985, 0, z1 - .24), (.05, l, .035), col=C)
-            q = [(x*.6, -hl + .1, z0), (x*.6, hl - .1, z0), (x*.6, hl - .1, z1), (x*.6, -hl + .1, z1)]
-            m.quad(*(q if x > 0 else reversed(q)), col=(1, .86, .58), emit=1.5, sid=1)
-            for k in range(6):          # somebody is always asleep against the glass
-                if (k * 5 + int(z0 * 3) + (x > 0)) % 4 == 0: continue
-                y = -hl + .9 + k * 1.22; X = x * .72; ball(m, (X, y, z0 + .46), (.10, .11, .13), (.05, .035, .03), 7, 5); m.box((X, y, z0 + .14), (.10, .42, .40), col=(.05, .05, .07))
-        for y in (-hl, hl):
-            for x in (-hw + .04, -hw * .33, hw * .33, hw - .04): m.box((x, y * .992, (z0+z1)/2), (.08, .06, z1 - z0), col=C)
-            q = [(-hw + .1, y*.96, z0), (hw - .1, y*.96, z0), (hw - .1, y*.96, z1), (-hw + .1, y*.96, z1)]
-            m.quad(*(q if y < 0 else reversed(q)), col=(1, .84, .55), emit=1.0, sid=1)
-    v = lambda px: 1 - px / 1024
-    for x in (-hw - .006, hw + .006):
-        q = [(x, -hl + .5, 2.38), (x, hl - .5, 2.38), (x, hl - .5, 2.88), (x, -hl + .5, 2.88)]; m.quad(*(q if x > 0 else reversed(q)), mat="misc", uv=(0, v(788), .999, v(642)), emit=.35, sid=1)
-        q = [(x, -.55, .86), (x, .55, .86), (x, .55, 1.32), (x, -.55, 1.32)]; m.quad(*(q if x > 0 else reversed(q)), mat="misc", uv=(520/1024, v(898), 668/1024, v(802)), emit=.05)
-    for y in (-hl - .006, hl + .006):
-        q = [(-.62, y, 2.44), (.62, y, 2.44), (.62, y, 2.80), (-.62, y, 2.80)]; m.quad(*(q if y < 0 else reversed(q)), mat="misc", uv=(4/1024, v(898), 508/1024, v(802)), emit=1.3, sid=1)
-        q = [(-.24, y, .72), (.24, y, .72), (.24, y, 1.04), (-.24, y, 1.04)]; m.quad(*(q if y < 0 else reversed(q)), mat="misc", uv=(520/1024, v(898), 668/1024, v(802)), emit=.3)
-        s = -1 if y < 0 else 1
-        m.cyl((0, y, 1.18), (0, y + s*.05, 1.18), .14, sides=14, col=(1, .95, .8), emit=6, cap=True, sid=2)
-        for x in (-.72, .72): m.cyl((x, y, .66), (x, y + s*.03, .66), .05, sides=8, col=(1, .08, .04), emit=2.5, cap=True, sid=2)
-        m.box((0, y + s*.05, .48), (1.7, .10, .16), col=K)
-    m.tube([(0, 1.2, 4.3), (0, 2.6, 5.72)], .02, col=K); m.tube([(-.4, 2.6, 5.72), (.4, 2.6, 5.72)], .016, col=K)
-    return m
-
 def door_mesh():
     """One leaf, hinged at x=0, opening edge at x=1.10. Aluminium, a steel push plate, a rubber seal."""
     m = Mesh("door", False); A = (.62, .64, .65); W, H = 1.10, 2.42
@@ -728,8 +650,9 @@ def fish_mesh():
     for s in (-1, 1): ball(m, (-.21, s*.028, .015), .010, (.05, .04, .03), 6, 4)
     return m
 
+from actors import ACTORS
 PROPS = lambda: [*extras(), stool_mesh(), box_mesh("boxA", .56, .42, .40), box_mesh("boxB", .40, .36, .32, (1.08, 1.05, 1.0)), box_mesh("boxC", .74, .50, .54, (.92, .92, .95)),
-                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), cat_mesh(), umbrella_mesh(), person_mesh(), tram_mesh(), door_mesh(),
+                 bag_mesh(), trolley_mesh(), crate_mesh(), bottle_mesh(), shard_mesh(), cat_mesh(), *ACTORS(), door_mesh(),
                  clock_mesh(), hand_mesh("hourhand", .30, .045, (.03, .03, .03)), hand_mesh("minhand", .46, .03, (.03, .03, .03)), hand_mesh("sechand", .50, .012, (.8, .03, .02)), fish_mesh()]
 
 

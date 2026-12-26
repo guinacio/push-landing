@@ -91,9 +91,9 @@ void main(){
   vec4 m = uMirrorVP * vec4(vW.x, .0, vW.z, 1.); vec2 muv = m.xy / m.w * .5 + .5;
   float wetF = mix(.22 + .55 * uWet, 1., pud);
   vec2 off = mix(rough * .030 + rip * .010, rip * .034, pud);
-  float spread = mix(.050, .004, pud) / (1. + d * .04); vec3 R = vec3(0.); float W = 0.; float j = hash(gl_FragCoord.xy + fract(uT) * 61.) - .5;
+  float spread = mix(.060, .004, pud) / (1. + d * .04); vec3 R = vec3(0.); float W = 0.; float j = hash(gl_FragCoord.xy + fract(uT) * 61.) - .5;
   for (int i = 0; i < 6; i++) { float k = (float(i) + j) / 5. * 2. - 1.; float w = 1. - .7 * abs(k); vec2 q = muv + off + vec2(k * spread * .16, k * spread);
-    R += textureLod(uMirror, clamp(q, .002, .998), mix(3.2, .4, pud)).rgb * w; W += w; }
+    R += textureLod(uMirror, clamp(q, .002, .998), mix(2.5, .4, pud)).rgb * w; W += w; }
   R /= W;
   vec3 c = alb * L * mix(.62, .26, pud) * (vW.z > .0 ? 1.4 : 1.);
   float gl = mix(.10 + .90 * F, .16 + 1.05 * F, pud) * wetF * mix(.75 + .5 * grain, 1., pud) * 1.75;
@@ -138,7 +138,7 @@ void main(){ vec3 p = position, n = oct(nor); int part = int(ks.y + .5); float s
   if (part == 3) { float a = mix(.9, 0., iQ.y); vec3 o = vec3(.2, 1.36, 0.); p -= o; float ca = cos(a), sa = sin(a); p = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca); p += o; }
   if (part == 4 && iF.w < .5) p = vec3(0., 1., 0.); p.y += abs(cos(iQ.x)) * .03 * iQ.w; p *= iQ.z; float c = cos(iP.w), sn = sin(iP.w);
   p = vec3(p.x * c + p.z * sn, p.y, -p.x * sn + p.z * c) + iP.xyz; n = vec3(n.x * c + n.z * sn, n.y, -n.x * sn + n.z * c);
-  vW = p; vN = n; vL = probe(p, normalize(n)); bool coat = col.r > .98 && col.g > .98; vC = vec4(coat ? iC.rgb : part == 4 ? (iF.w < 1.5 ? vec3(.62, .05, .04) : iF.w < 2.5 ? vec3(.62, .60, .55) : vec3(.10, .09, .08)) : part == 1 || part == 2 ? col.rgb * (.35 + iC.r) : col.rgb, 0.); vF = iF; vK = 0.; vUv = vec2(0.); vId = fract(float(gl_InstanceID) * .29 + .07);
+  vW = p; vN = n; vL = probe(p, normalize(n)); bool coat = col.r > .98 && col.g > .98; vC = vec4(coat ? iC.rgb : part == 4 ? (iF.w < 1.5 ? vec3(.40, .035, .03) : iF.w < 2.5 ? vec3(.50, .48, .44) : vec3(.10, .09, .08)) : part == 1 || part == 2 ? col.rgb * (.35 + iC.r) : col.rgb, 0.); vF = iF; vK = 0.; vUv = vec2(0.); vId = fract(float(gl_InstanceID) * .29 + .07);
   gl_Position = iF.z > .5 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 
 // soft contact shadows, one quad per thing

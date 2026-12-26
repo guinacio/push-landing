@@ -2,11 +2,11 @@
 // Nothing here knows about stops or abilities; it is told where things are and draws them.
 import * as THREE from 'three';
 import * as S from './shaders.js';
-import { loadPack, geometry } from './pack.js';
+import { loadPack, geometry, alongZ } from './pack.js';
 
 const LAYERS = ['white', 'mosaic', 'concrete', 'pavers', 'asphalt', 'shutter', 'windows', 'bills', 'fascia1', 'fascia2', 'pier', 'misc',
   'watch', 'movers', 'office', 'umbrella', 'seafood', 'money', 'karaoke', 'tailor', 'laundry', 'cafe'];
-const U = S.U, V4 = THREE.Vector4;
+const U = S.U, V4 = THREE.Vector4, corner = new THREE.Vector3();
 
 export class Pool {                          // instanced copies of one packed mesh
   constructor(pack, cap, vert, frag, extra = {}) {
@@ -45,12 +45,12 @@ export class Street {
     const add = (m, order = 0) => { m.frustumCulled = false; m.renderOrder = order; this.scene.add(m); return m; };
     const uv = p => ({ uUv: { value: p.uvBox } });
     const sky = new THREE.BufferGeometry(); sky.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1, -1,-1,1, 1,-1,1, 1,1,1, -1,1,1]), 3)); sky.setIndex([0,1,2,0,2,3, 5,4,7,5,7,6, 4,0,3,4,3,7, 1,5,6,1,6,2, 3,2,6,3,6,7, 4,5,1,4,1,0]);
-    this.sky = add(new THREE.Mesh(sky, raw(S.skyVert, S.skyFrag, { side: THREE.DoubleSide, depthWrite: false })), -10);
+    this.sky = add(new THREE.Mesh(sky, raw(S.skyVert, S.skyFrag, { side: THREE.DoubleSide, depthWrite: false })), 9);      // last of the solid things: only where nothing stands
     this.walls = add(new THREE.Mesh(geometry(pack.walls), raw(S.wallsVert, S.wallsFrag, { uniforms: { ...uv(pack.walls), uHasLm: { value: 1 } } })));
     this.relief = add(new THREE.Mesh(geometry(pack.relief), raw(S.wallsVert, S.wallsFrag, { uniforms: { ...uv(pack.relief), uHasLm: { value: 0 } } })));
     this.neon = add(new THREE.Mesh(geometry(pack.neon), raw(S.neonVert, S.neonFrag, { uniforms: uv(pack.neon) })));
     this.ground = add(new THREE.Mesh(geometry(pack.ground), raw(S.groundVert, S.groundFrag, { uniforms: uv(pack.ground) })), 1);
-    this.billPack = pack.billboard;
+    this.billPack = pack.billboard; this.lines = [['walls', this.walls], ['relief', this.relief], ['neon', this.neon]].map(([n, m]) => [alongZ(pack[n]), m.geometry]);
     this.#rain(); this.#halos();
   }
 
@@ -113,6 +113,13 @@ export class Street {
   }
 
   size(w, h) { const k = this.q.mirror; this.mirror.setSize(Math.max(64, Math.round(w * k)), Math.max(64, Math.round(h * k))); }
+
+  // Draw only the stretch of street that is inside this camera's view.
+  see(cam) {
+    const o = cam.position, side = this.lines.reduce((a, [l]) => Math.max(a, l.side), 0); let z0 = o.z, z1 = o.z;
+    for (const x of [-1, 1]) for (const y of [-1, 1]) { const d = corner.set(x, y, .5).applyMatrix4(cam.projectionMatrixInverse).transformDirection(cam.matrixWorld), far = d.x ? Math.min(400, Math.max(0, (Math.sign(d.x) * side - o.x) / d.x)) : 400, z = o.z + d.z * far; z0 = Math.max(z0, z); z1 = Math.min(z1, z); }
+    for (const [l, g] of this.lines) g.setDrawRange(...l.range(z0, z1));
+  }
 
   // Flip the world through the wet ground and draw it again.
   reflect(cam) {

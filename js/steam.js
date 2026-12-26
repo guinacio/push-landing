@@ -24,7 +24,7 @@ void main(){ if (uInk > .5) discard; vec2 m = uRect.xy + vUv * uRect.zw; vec2 s 
   vec2 q = vUv * uRect.zw * vec2(1., 1.15) * 900.; float bead = ns(q * .55) * .6 + ns(q * 1.4) * .4; float clear = smoothstep(.30, .62, k + (bead - .5) * .30);
   vec2 j = (vec2(h1(q), h1(q + 7.)) - .5) * .012 + (vec2(ns(q * .2), ns(q * .2 + 9.)) - .5) * .006;
   vec3 b = texture(tB, s + j * .8 + g * .01).rgb * .45 + texture(tC, s + j * 2.6).rgb * .55; vec3 amb = texture(tC, vec2(s.x, .62)).rgb;
-  vec3 fog = b * (.62 + .22 * bead) + (amb * .06 + vec3(.010, .011, .015)) * (.80 + .4 * bead);
+  b = max(vec3(0.), mix(vec3(dot(b, vec3(.3, .55, .15))), b, 1.7)) * vec3(1.06, .80, 1.42); vec3 fog = b * (.52 + .24 * bead) + (amb * .05 + vec3(.007, .008, .012)) * (.80 + .4 * bead);
   // water pushed aside by the finger stands up along the edge of the stroke and bends the street
   float rim = clamp(length(g) * 1.5, 0., 1.); vec3 lens = texture(tA, s - g * .045).rgb; vec3 c = mix(fog, lens * 1.12 + .004, rim * .75);
   float a = uFog * max(1. - clear, rim * .55); o0 = vec4(c * a, a); o1 = vec4(0.); }`;
@@ -56,7 +56,7 @@ export class Steam {
   }
   tick(dt) {
     let dirty = false; const w = this.writing[0];
-    if (w) { if (w.wait > 0) w.wait -= dt; else { dirty = true; if (this.#seg(w, w.speed * dt)) { this.writing.shift(); if (Math.random() < .55) this.run(w.tip[0], w.tip[1] + w.width * .3); } } }
+    if (w) { if (w.wait > 0) w.wait -= dt; else { dirty = true; if (this.#seg(w, w.speed * dt)) { this.writing.shift(); if (Math.random() < .22) this.run(w.tip[0], w.tip[1] + w.width * .3); } } }
     for (const r of this.runs) { const v = r.v * (.4 + Math.abs(Math.sin(r.y * .05 + r.x))) * dt; this.x.lineWidth = r.w; this.x.globalAlpha = .8; this.x.beginPath(); this.x.moveTo(r.x, r.y); r.x += Math.sin(r.y * .04) * .25; r.y += v; r.l -= v; this.x.lineTo(r.x, r.y); this.x.stroke(); this.x.globalAlpha = 1; dirty = true; }
     this.runs = this.runs.filter(r => r.l > 0 && r.y < this.h);
     if (dirty) this.tex.needsUpdate = true;

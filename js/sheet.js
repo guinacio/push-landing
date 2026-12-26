@@ -23,7 +23,8 @@ export class Sheet {
 
   // ---- pen notes, in css pixels of the drawing
   pen(color = '#c3152a', w = 1.7) { const c = this.ctx; c.setTransform(this.k, 0, 0, this.k, 0, 0); c.strokeStyle = c.fillStyle = color; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; return c; }
-  write(t, x, y, size = 27, color) { size *= this.w < 380 ? .95 : 1.12; const c = this.pen(color); c.font = `${size}px Pen, PenZh`; x = Math.max(4, Math.min(this.w - c.measureText(t).width - 4, x)); y = Math.max(size * .8, Math.min(this.h - 6, y)); c.save(); c.translate(x, y); c.rotate(-.035); c.lineWidth = size * .028; c.fillText(t, 0, 0); c.strokeText(t, 0, 0); c.restore(); }
+  write(t, x, y, size = 27, color) { size *= this.w < 380 ? .95 : 1.12; const c = this.pen(color); c.font = `${size}px Pen, PenZh`; x = Math.max(4, Math.min(this.w - c.measureText(t).width - 4, x)); y = Math.max(size * .8, Math.min(this.h - 6, y)); c.save(); c.translate(x, y); c.rotate(-.035); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = .82; c.lineWidth = size * .42; c.strokeText(t, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';      // the pen skips the drawing under a word
+    c.lineWidth = size * .034; c.fillText(t, 0, 0); c.strokeText(t, 0, 0); c.restore(); }
   path(pts, color, dash = true) {                   // motion: dashes that end in an arrow
     if (pts.length < 2) return; let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (L < 14) return;
     const c = this.pen(color, 1.5); c.setLineDash(dash ? [6, 4.5] : []); c.beginPath(); c.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) c.lineTo(...pts[i]); c.stroke(); c.setLineDash([]);

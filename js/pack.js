@@ -40,6 +40,19 @@ export async function loadPack(url, onBytes) {
   return out;
 }
 
+// The street is one long line, so its quads are put in order of their far end. Then "what this camera can see"
+// is one stretch of the index buffer, and it is drawn nearest first.
+const STEP = 2.5;
+export function alongZ(p) {
+  const pos = p.attributes.position.array, quads = p.n / 4, far = new Float32Array(quads), near = new Float32Array(quads); let lo = 1e9, hi = -1e9, side = 0;
+  for (let q = 0; q < quads; q++) { let a = 1e9, b = -1e9; for (let v = q * 12; v < q * 12 + 12; v += 3) { const z = pos[v + 2]; if (z < a) a = z; if (z > b) b = z; side = Math.max(side, Math.abs(pos[v])); } far[q] = a; near[q] = b; lo = Math.min(lo, a); hi = Math.max(hi, a); }
+  const n = Math.floor((hi - lo) / STEP) + 1, at = new Uint32Array(n + 1), reach = new Float32Array(n).fill(-1e9), slot = q => Math.floor((hi - far[q]) / STEP);
+  for (let q = 0; q < quads; q++) { const s = slot(q); at[s + 1]++; if (near[q] > reach[s]) reach[s] = near[q]; } for (let i = 0; i < n; i++) at[i + 1] += at[i];
+  const idx = p.index.array, put = at.slice(); for (let q = 0, j; q < quads; q++) { const v = q * 4; j = put[slot(q)]++ * 6; idx[j] = v; idx[j + 1] = v + 1; idx[j + 2] = v + 2; idx[j + 3] = v; idx[j + 4] = v + 2; idx[j + 5] = v + 3; }
+  // the part of the index that can matter between z0 (near) and z1 (far)
+  return { side, range(z0, z1) { const a = Math.min(n - 1, Math.max(0, Math.floor((hi - z0) / STEP))); let b = n - 1; while (b > a && reach[b] < z1) b--; return [at[a] * 6, (at[b + 1] - at[a]) * 6]; } };
+}
+
 export function geometry(p, instanced) {
   const g = instanced ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
   for (const k in p.attributes) g.setAttribute(k, p.attributes[k]);

@@ -92,7 +92,7 @@ h1,h2,p{margin:0}
 .thread input::-moz-range-thumb{width:42px;height:9px;border:0;border-radius:9px 2px 2px 9px;background:linear-gradient(#f4f6f7,#7f8a90 60%,#c9d0d3);box-shadow:0 2px 3px rgba(0,0,0,.35)}
 #further .b,#further .c,.words .b,.words .c{display:none}
 .words[data-far="1"] .a,.words[data-far="2"] .a{display:none}.words[data-far="1"] .b{display:block}.words[data-far="2"] .c{display:block}
-.noscript{position:relative;padding:20px}
+
 
 /* ---------- phone: the sheet is held at the bottom, the street is above it ---------- */
 @media (max-width:860px),(max-aspect-ratio:1/1){
@@ -115,3 +115,17 @@ h1,h2,p{margin:0}
 }
 @media (min-width:861px) and (max-height:760px){:root{--cell:24px}.words p{font-size:15px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
+
+/* ---------- the picture edition: no WebGL ---------- */
+.flat #view{display:none}
+.flat .act:not(#push,#gently,#listen .act){display:none}
+.flat .acts.thread{display:none}
+
+/* ---------- no JavaScript: one long sheet, read from top to bottom ---------- */
+html:not(.js) .street{position:fixed}
+html:not(.js) :is(#view,.sheet,.acts,.say,.hint){display:none}
+html:not(.js) main,.noscript{position:relative;max-width:520px;margin:0 auto;padding:8px 38px;background:var(--paper);color:var(--print)}
+html:not(.js) main{margin-top:12vh;padding-top:26px}
+html:not(.js) .stop{padding:22px 0 26px;border-bottom:1px solid var(--rule)}
+html:not(.js) .words :is(.b,.c){display:block}
+.noscript{margin-bottom:12vh!important;padding-bottom:26px!important;font-size:13px;color:#46524b}

@@ -14,13 +14,13 @@ const BEAT = 60 / 78, BAR = 4 * BEAT, HEAD = .1, PIP = .03, PRE = .4;
 // bars per loop; null = played once
 const SCORE = { street: 32, run: 16, hush: 24, on: 32, out: null };
 // seconds per loop, from tools/audio/report.json
-const BEDS = { rain: 22, city: 24, nylon: 19, clocks: 23.7, mahjong: 21, kitchen: 18.5, karaoke: 22.15, sewing: 22.3, laundry: 21, shriek: 5.5, pen: 6.794688, squeak: 4.6 };
+const BEDS = { rain: 22, city: 24, nylon: 19, clocks: 23.7, mahjong: 21, kitchen: 18.5, karaoke: 22.15, sewing: 22.3, laundry: 21, shriek: 5.5, pen: 12.556917, squeak: 8.255854 };
 // what the ear should make of each, relative to a street seen from the pavement
-const TRIM = { street: .8, run: .84, hush: .84, out: .95, on: .92, rain: .85, city: .75, nylon: .8,
-  clocks: 1.15, mahjong: 1.2, kitchen: 1.05, karaoke: .75, sewing: 1.05, laundry: .8, ticker: .22, neon: .05 };
+const TRIM = { street: .8, run: .84, hush: .84, out: 1.5, on: .8, rain: .85, city: .75, nylon: .8,
+  clocks: .95, mahjong: 1.2, kitchen: 1.05, karaoke: .75, sewing: .62, laundry: .8, ticker: .22, neon: .05 };
 // no two alike: [pitch, loudness]
 const VARY = { box1: [.12, .3], boxes: [.05, .15], stool: [.1, .3], glass: [.09, .25], glassbig: [.04, .1], pen1: [.12, .3], pen2: [.12, .3], pen3: [.12, .3],
-  paper: [.08, .2], coins: [.06, .15], push: [.04, .08], pushsoft: [.08, .2], umbrella: [.07, .2], steam: [.05, .15], cat: [.07, .15], neonon: [.05, .15], neonoff: [.05, .15] };
+  paper: [.08, .2], coins: [.06, .15], push: [.04, .08], pushsoft: [.08, .2], umbrella: [.07, .2], steam: [.05, .15], cat: [.07, .15], neonon: [.05, .15], neonoff: [.14, .4] };
 
 const DOOR = ['push', 'dooropen', 'doorbell'], FIRST = ['rain', 'city', 'street', 'pushsoft'];
 const LATER = ['pen1', 'pen2', 'pen3', 'paper', 'clocks', 'tram', 'bell', 'pen', 'squeak', 'run', 'boxes', 'box1', 'stool', 'mahjong', 'thought', 'crowd',
@@ -32,7 +32,7 @@ const STREET = [['clocks', -6, 1.6, -9], ['mahjong', 6, 8, -29], ['kitchen', -6,
 const NEAR = 4, REACH = 25;                              // full until 4 m, gone by 25
 const TICK = { red: .9, blink: .3, green: .1 };          // seconds between ticks at a Hong Kong crossing
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), num = (x, d) => Number.isFinite(x) ? x : d, mod = (a, n) => ((a % n) + n) % n;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), num = (x, d) => Number.isFinite(x) ? x : d, mod = (a, n) => ((a % n) + n) % n, vol = (x, d = 1) => clamp(num(x, d), 0, 4);
 const between = (a, b, k) => a * (b / a) ** k;           // for frequencies
 const point = p => { if (!p) return null; const q = Array.from(p.isVector3 ? [p.x, p.y, p.z] : p); return q.length > 2 && q.every(Number.isFinite) ? q : null; };
 
@@ -62,7 +62,7 @@ class Muffle {
 }
 
 export class Sound {
-  #base; #ctx = null; #n = {}; #dead = false; #warned = false;
+  #base; #rate; #ctx = null; #n = {}; #dead = false; #warned = false;
   #muted = true; #hidden = false; #sleep = 0; #bootAt = 0;
   #bytes = new Map(); #jobs = new Map(); #buf = new Map();
   #want; #fade = 3; #playing = null; #voices = new Set(); #t0 = 0; #reel = null; #bend = 0;
@@ -70,8 +70,8 @@ export class Sound {
   #k = { door: 1, shelter: 0, chill: 0 }; #signal = null; #signalled = '';
   #tape = null; #asked = 0; #level = { bass: 0, mid: 0, high: 0, beat: 0 }; #bins = null; #slow = 0; #last = 0;
 
-  constructor({ base = 'assets/audio/' } = {}) {
-    this.#base = base;
+  constructor({ base = 'assets/audio/', rate = 0 } = {}) {      // rate: a lower sample rate for phones, where a decoded score is a lot of memory
+    this.#base = base; this.#rate = rate;
     for (const [name, ...pos] of STREET) this.#loops.add({ name, pos, gain: 1, rate: 1, shop: true, reach: REACH });
     for (const n of DOOR) this.#fetch(n);                // 60 KB: the door has to answer the hand that pushes it
   }
@@ -95,7 +95,7 @@ export class Sound {
   // Audible only when wanted and in front of you; otherwise the whole graph sleeps, and the beat waits with it.
   #power() {
     const c = this.#ctx; if (!c) return; const awake = !this.#muted && !this.#hidden; clearTimeout(this.#sleep);
-    if (awake) { this.#resume(); this.#n.master.to(1, .35, c.currentTime + .01); this.#tape?.el.play().catch(() => {}); return; }
+    if (awake) { this.#resume(); this.#n.master.to(1, this.#bootAt ? .35 : .004, c.currentTime); this.#tape?.el.play().catch(() => {}); return; }
     this.#n.master.to(0, .22, c.currentTime + .005);
     this.#sleep = setTimeout(() => { this.#tape?.el.pause(); c.suspend().catch(() => {}); }, 300);
   }
@@ -103,7 +103,7 @@ export class Sound {
   #warn(e) { if (!this.#warned) { this.#warned = true; console.warn('sound:', e?.message || e); } }
 
   #build() {
-    const c = this.#ctx = new AudioContext({ latencyHint: 'interactive' }), n = this.#n, gain = v => new GainNode(c, { gain: v ?? 1 });
+    const c = this.#ctx = new AudioContext({ latencyHint: 'interactive', ...(this.#rate ? { sampleRate: this.#rate } : {}) }), n = this.#n, gain = v => new GainNode(c, { gain: v ?? 1 });
     // Out: a gentle compressor, then a ceiling no sample can pass, whatever is thrown at it.
     const comp = new DynamicsCompressorNode(c, { threshold: -15, knee: 12, ratio: 3, attack: .006, release: .22 }), shape = new WaveShaperNode(c), curve = new Float32Array(4097);
     for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 4, a = Math.abs(x); curve[i] = Math.sign(x) * (a < .68 ? a : .68 + .24 * Math.tanh((a - .68) / .24)); }
@@ -180,15 +180,15 @@ export class Sound {
     const now = c.currentTime + .03, grid = this.#onGrid(now), at = grid ? this.#beat(now) : now, dur = grid && this.#fade > BEAT / 2 ? Math.round(this.#fade / BEAT) * BEAT : this.#fade;
     const old = [...this.#voices].find(v => v.name === name && v.s.len && name !== 'on' && !v.fade.gone(now)); this.#playing = name;
     for (const v of this.#voices) if (v !== old) v.fade.to(0, dur, at);
-    if (!name) return; if (old) return old.fade.to(1, dur, at);
-    if (!grid || name === 'on') this.#t0 = at;            // nothing to be in time with, or something that brings its own bar 1
+    if (!name) return; if (old) { this.#t0 = old.t0; return old.fade.to(1, dur, at); }
+    if (!grid || !SCORE[name] || name === 'on') this.#t0 = at;      // nothing to be in time with, or something that brings its own bar 1
     this.#enter(name, at, SCORE[name] && name !== 'on' ? dur : .008);     // the two endings are not faded in: they arrive
   }
   #enter(name, at, dur) {
     const c = this.#ctx, s = this.#buf.get(name), src = new AudioBufferSourceNode(c, { buffer: s.buffer }), trim = new GainNode(c, { gain: TRIM[name] }), g = new GainNode(c, { gain: 0 });
-    src.connect(trim).connect(g).connect(this.#n.gridGain); const v = { name, s, src, g, fade: new Fade(g.gain) }; this.#voices.add(v);
+    src.connect(trim).connect(g).connect(this.#n.gridGain); const v = { name, s, src, g, t0: this.#t0, fade: new Fade(g.gain) }; this.#voices.add(v);
     // The place in the loop is a function of the clock alone, so street, run and hush are always in the same bar.
-    this.#cue(src, s, at, mod(at - this.#t0, s.len || 1e9)); v.fade.to(1, dur, at);
+    this.#cue(src, s, at, mod(at - this.#t0, s.len || 1e9)); if (name === 'on') { v.fade.to(.5, dur, at); v.fade.to(1, 2 * BAR, at + dur); } else v.fade.to(1, dur, at);      // the lights hit at once, the street opens up over two bars
     src.onended = () => { this.#voices.delete(v); g.disconnect(); };
   }
   #cue(src, s, at, pos) {
@@ -204,8 +204,8 @@ export class Sound {
     if (el) { const v = k < 0 ? 1 + k * .75 : 1 + k * .5; if (Math.abs(el.playbackRate - v) > .005) el.playbackRate = v; }
     if (!r) {
       const v = [...this.#voices].find(v => v.name === this.#playing); if (!k || !v || el) return;
-      const g = new GainNode(c, { gain: 0 }); g.connect(this.#n.scoreGain); r = this.#reel = { v, g, fade: new Fade(g.gain), len: v.s.len || v.s.buffer.duration - v.s.from, pos: mod(now - this.#t0, v.s.len || 1e9), rate: 1, goal: 1, t: now, dir: 0, src: null, home: 0 };
-      this.#thread2(r, 1, now); r.fade.to(1, .06, now); this.#n.grid.to(0, .06, now);
+      const g = new GainNode(c, { gain: 0 }); g.connect(this.#n.scoreGain); r = this.#reel = { v, g, fade: new Fade(g.gain), len: v.s.len || v.s.buffer.duration - v.s.from, pos: mod(now - v.t0, v.s.len || 1e9), rate: 1, goal: 1, t: now, dir: 0, src: null, home: 0 };
+      this.#spool(r, 1, now); r.fade.to(1, .06, now); this.#n.grid.to(0, .06, now);
     }
     // where the tape is by now: its speed follows the hand with a little weight
     const w = .07, dt = Math.max(0, now - r.t), e = Math.exp(-dt / w); r.pos += r.goal * dt + (r.rate - r.goal) * w * (1 - e); r.rate = r.goal + (r.rate - r.goal) * e; r.t = now;
@@ -213,12 +213,12 @@ export class Sound {
     if (!k && !r.home) { const loose = now + .3; r.home = this.#onGrid(now) || r.v.s.len ? this.#beat(loose) : loose; r.fade.to(0, .07, r.home - .06); this.#n.grid.to(1, .07, r.home - .07); }
     if (r.home && now > r.home + .05) { r.src.stop(); r.g.disconnect(); this.#reel = null; return; }
     const want = k < 0 ? 1 + 2 * k : 1 + k * .5, dir = want < 0 ? -1 : 1;
-    if (dir !== r.dir && Math.abs(r.rate) < .12) this.#thread2(r, dir, now);
+    if (dir !== r.dir && Math.abs(r.rate) < .12) this.#spool(r, dir, now);
     const goal = dir === r.dir ? want : 0; if (goal !== r.goal) { r.goal = goal; r.src.playbackRate.cancelScheduledValues(now); r.src.playbackRate.setTargetAtTime(Math.abs(goal), now, w); }
     const loud = clamp(Math.abs(r.rate) * 3.5); if (Math.abs(loud - r.loud) > .01) { r.loud = loud; glide(r.vol.gain, loud * TRIM[r.v.name], .05, now); }
   }
   // Browsers do not play buffers backwards, so four bars are copied out in reverse when the reel turns round.
-  #thread2(r, dir, now) {
+  #spool(r, dir, now) {
     const c = this.#ctx, { s } = r.v, old = r.src; if (old) { glide(r.vol.gain, 0, .03, now); old.stop(now + .05); }
     const src = r.src = new AudioBufferSourceNode(c, { playbackRate: r.dir ? .01 : 1 }); r.vol = new GainNode(c, { gain: r.dir ? 0 : TRIM[r.v.name] }); r.loud = r.dir ? 0 : 1; r.dir = dir; src.connect(r.vol).connect(r.g);
     if (dir > 0) { src.buffer = s.buffer; this.#cue(src, s, now, s.len ? mod(r.pos, s.len) : clamp(r.pos, 0, r.len - .1)); return; }
@@ -236,8 +236,8 @@ export class Sound {
     }
     const c = this.#ctx, now = c.currentTime, l = this.#live.get(name) || { n: 0, t: -1 }; this.#live.set(name, l);
     if (now - l.t < .035 && delay < .001 || l.n >= 6 || this.#count >= 30) return; l.t = now;        // a pile of boxes is not a drum roll
-    const [vr, vg] = VARY[name] || [0, 0], src = new AudioBufferSourceNode(c, { buffer: s.buffer, playbackRate: clamp(num(rate, 1) * (1 + (Math.random() * 2 - 1) * vr), .05, 8) });
-    const g = new GainNode(c, { gain: Math.max(0, num(gain, 1)) * (1 - Math.random() * vg) }), at = now + clamp(num(delay, 0), 0, 60); let end = g; src.connect(g); pos = point(pos);
+    const [vr, vg] = VARY[name] || [0, 0], src = new AudioBufferSourceNode(c, { buffer: s.buffer, playbackRate: clamp(num(rate, 1) * (1 + (Math.random() * 2 - 1) * vr), .25, 4) });
+    const g = new GainNode(c, { gain: vol(gain) * (1 - Math.random() * vg) }), at = now + clamp(num(delay, 0), 0, 60); let end = g; src.connect(g); pos = point(pos);
     if (pos) { end = this.#panner(pos, .7); g.connect(end); } else if (pan) { end = new StereoPannerNode(c, { pan: clamp(num(pan, 0), -1, 1) }); g.connect(end); }
     end.connect(this.#side(pos)); l.n++; this.#count++; src.onended = () => { l.n--; this.#count--; end.disconnect(); };
     if (!s.len) return src.start(at, s.from);
@@ -250,15 +250,15 @@ export class Sound {
   }
 
   loop(name, { pos = null, gain = 1, rate = 1 } = {}) {
-    const h = { name, pos: point(pos), gain: Math.max(0, num(gain, 1)), rate: clamp(num(rate, 1), .05, 8), reach: 60 }; this.#loops.add(h); if (this.#ctx) this.#wire(h);
+    const h = { name, pos: point(pos), gain: vol(gain), rate: clamp(num(rate, 1), .05, 8), reach: 60 }; this.#loops.add(h); if (this.#ctx) this.#wire(h);
     return {
       set: ({ gain, rate, pos } = {}, t = .1) => {
-        if (h.dead) return; t = Math.max(.01, num(t, .1)); const now = this.#ctx?.currentTime; if (gain !== undefined) h.gain = Math.max(0, num(gain, h.gain)); if (rate !== undefined) h.rate = clamp(num(rate, h.rate), .05, 8); if (pos) h.pos = point(pos) || h.pos;
+        if (h.dead) return; t = clamp(num(t, .1), .01, 30); const now = this.#ctx?.currentTime; if (gain !== undefined) h.gain = vol(gain, h.gain); if (rate !== undefined) h.rate = clamp(num(rate, h.rate), .05, 8); if (pos) h.pos = point(pos) || h.pos;
         if (!h.src) return; if (gain !== undefined) glide(h.vol.gain, h.gain * (TRIM[name] || 1), t, now); if (rate !== undefined) glide(h.src.playbackRate, h.rate, t, now);
         if (pos && h.pan) { const p = h.pan; for (const [a, v] of [[p.positionX, h.pos[0]], [p.positionY, h.pos[1]], [p.positionZ, h.pos[2]]]) glide(a, v, .05, now); this.#far(h, .1); }
       },
       stop: (t = .3) => {
-        if (h.dead) return; h.dead = true; this.#loops.delete(h); if (!h.src) return; t = Math.max(.02, num(t, .3)); const now = this.#ctx.currentTime;
+        if (h.dead) return; h.dead = true; this.#loops.delete(h); if (!h.src) return; t = clamp(num(t, .3), .02, 30); const now = this.#ctx.currentTime;
         glide(h.vol.gain, 0, t, now); h.src.onended = () => h.end.disconnect(); h.src.stop(now + t * 1.8 + .05);
       },
     };
@@ -290,7 +290,7 @@ export class Sound {
   #state(name, k) { k = clamp(num(k, 0)); if (Math.abs(k - this.#k[name]) < .002 && !(k !== this.#k[name] && (k === 0 || k === 1))) return; this.#k[name] = k; if (this.#ctx) this.#mix(.14); }
   #mix(t) {
     const n = this.#n, { door, shelter: s, chill: c } = this.#k, at = this.#ctx.currentTime; t ||= .001;
-    glide(n.rain.gain, TRIM.rain * Math.cos(s * 1.5) * (1 - .25 * c), t, at); glide(n.nylon.gain, TRIM.nylon * Math.sin(s * Math.PI / 2), t, at);
+    glide(n.rain.gain, TRIM.rain * Math.cos(s * 1.5) * (1 - .08 * c), t, at); glide(n.nylon.gain, TRIM.nylon * Math.sin(s * Math.PI / 2), t, at);
     glide(n.city.gain, TRIM.city * (1 - c), t, at); glide(n.shops.gain, 1 - c, t, at); glide(n.hum.gain, 1.1 * c, t, at);
     n.cloth.set(between(20000, 1300, s), 1 - .4 * s, t, at);
     n.glass.set(between(340, 20000, door), .4 + .6 * door, t, at); n.pane.set(between(420, 20000, door) * (1 - .45 * s), (.42 + .58 * door) * (1 - .15 * s), t, at);
@@ -302,7 +302,7 @@ export class Sound {
   deafen(seconds = 3) {
     if (!this.#ctx || this.#muted) return; const c = this.#ctx, n = this.#n, now = c.currentTime, s = clamp(num(seconds, 3), .3, 20), e = n.ears;
     e.set(260, .085, .06, now); [[.28, 700], [.45, 1900], [.64, 5200], [.85, 20000]].forEach(([k, f]) => e.then(f, s * .3, now + k * s)); e.gain.gain.setTargetAtTime(1, now + .28 * s, s * .24);
-    const g = new GainNode(c, { gain: 0 }); g.connect(n.sum); g.gain.setTargetAtTime(.0055, now, .09); g.gain.setTargetAtTime(0, now + s * .35, s * .24);
+    const g = new GainNode(c, { gain: 0 }); g.connect(n.sum); g.gain.setTargetAtTime(.004, now, .09); g.gain.setTargetAtTime(0, now + s * .35, s * .24);
     const tones = [[5870, 1], [5893, .8], [3010, .35]].map(([f, a]) => { const o = new OscillatorNode(c, { frequency: f }); o.connect(new GainNode(c, { gain: a })).connect(g); o.start(now); o.stop(now + s * 1.7); return o; }); tones[0].onended = () => g.disconnect();
   }
 
@@ -316,7 +316,7 @@ export class Sound {
     if (this.#muted || c.state !== 'running') { for (const k in l) l[k] = l[k] < .004 ? 0 : l[k] * Math.exp(-dt * 12); return; }
     const x = this.#bins; this.#n.scan.getByteFrequencyData(x); const w = c.sampleRate / 2048, band = (a, b) => { let s = 0; a = Math.max(1, Math.round(a / w)); b = Math.round(b / w); for (let i = a; i <= b; i++) s += x[i]; return s / (b - a + 1) / 255; };
     const low = band(35, 130), hit = low * .7 + band(1500, 5000) * .6, ease = (o, v) => o + (v - o) * (1 - Math.exp(-dt * (v > o ? 28 : 7)));
-    l.bass = ease(l.bass, low); l.mid = ease(l.mid, clamp(band(200, 1800) * 1.15)); l.high = ease(l.high, clamp(band(2500, 9000) * 1.6));
+    l.bass = ease(l.bass, low); l.mid = ease(l.mid, clamp(band(200, 1800) * 1.8)); l.high = ease(l.high, clamp(band(2500, 9000) * 2.6));
     l.beat *= Math.exp(-dt * 6.5); if (hit - this.#slow > .085 && now - this.#last > .21) { this.#last = now; l.beat = clamp(.55 + (hit - this.#slow) * 2.2); } this.#slow += (hit - this.#slow) * (1 - Math.exp(-dt * 11));
   }
   get level() { return this.#level; }

@@ -14,7 +14,7 @@ Any window of length L that starts inside PRE + padding is seamless, whatever th
 land on the beat, so js/sound.js finds the pip, which is never played, and knows where bar 1 is to the sample.
 The period is fixed but the instant of the jump is free, so both this file and the page jump where the two copies agree best.
 """
-import json, re, subprocess, sys, tempfile
+import json, re, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +27,7 @@ BAR = 4 * 60 / 78
 HEAD, PIP, PRE, POST = .1, .03, .4, .2
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / 'assets' / 'audio'
-rng = np.random.default_rng(78)
+rng = None                                                                          # seeded per file, so one can be rebuilt alone
 
 
 # ---------------------------------------------------------------- tools
@@ -245,8 +245,8 @@ def glassbig(): return fades(hp(raw('f-glassbig', .0, 4.8), 60), .002, 1.2)
 def shriek():
     """The take is one glassy whistle at 3.5 kHz. Two slower copies underneath give it a throat; a little drive joins them."""
     x = mono(hp(raw('f-shriek', .9, 7.1), 300)); x /= x.std(); m = len(x)
-    y = x * .55 + speed(x, .5)[:m] * .9 + speed(x[::-1], .25)[:m] * .8; y = np.tanh(y * .55) + bp(rng.standard_normal((m, 2)), 900, 4200) * .06 * np.abs(y)
-    return texture(mono(hp(y, 300)), .7)
+    y = lp(x, 3600, 1) * .4 + speed(x, .5)[:m] * .9 + speed(x[::-1], .25)[:m] * .8; y = np.tanh(y * .55) + bp(rng.standard_normal((m, 2)), 900, 4200) * .06 * np.abs(y)
+    return texture(mono(lp(hp(y, 300), 6500, 1)), .7)
 
 
 def pen():
@@ -340,15 +340,15 @@ SET = {
     'rain': (rain, 'bed', -27, 2, 112), 'city': (city, 'bed', -29, 2, 96), 'nylon': (nylon, 'bed', -26, 2, 96),
     'clocks': (clocks, 'bed', -25, 1, 64), 'mahjong': (mahjong, 'bed', -24, 1, 64), 'kitchen': (kitchen, 'bed', -25, 1, 64),
     'karaoke': (karaoke, 'bed', -24, 1, 56), 'sewing': (sewing, 'bed', -24, 1, 64), 'laundry': (laundry, 'bed', -25, 1, 64),
-    'shriek': (shriek, 'bed', -19, 1, 80), 'pen': (pen, 'bed', -26, 1, 80), 'squeak': (squeak, 'bed', -25, 2, 96),
+    'shriek': (shriek, 'bed', -20, 1, 80), 'pen': (pen, 'bed', -26, 1, 80), 'squeak': (squeak, 'bed', -25, 2, 96),
     # one-shots: loudest 400 ms
-    'push': (push, 'shot', -13, 2, 112), 'pushsoft': (pushsoft, 'shot', -20, 1, 80), 'boxes': (boxes, 'shot', -18, 1, 80),
+    'push': (push, 'shot', -15, 2, 112), 'pushsoft': (pushsoft, 'shot', -20, 1, 80), 'boxes': (boxes, 'shot', -18, 1, 80),
     'box1': (box1, 'shot', -20, 1, 80), 'stool': (stool, 'shot', -22, 1, 80), 'glass': (glass, 'shot', -17, 1, 96),
-    'glassbig': (glassbig, 'shot', -15, 2, 112), 'pen1': (pen1, 'shot', -25, 1, 80), 'pen2': (pen2, 'shot', -25, 1, 80),
+    'glassbig': (glassbig, 'shot', -16.5, 2, 112), 'pen1': (pen1, 'shot', -25, 1, 80), 'pen2': (pen2, 'shot', -25, 1, 80),
     'pen3': (pen3, 'shot', -25, 1, 80), 'paper': (paper, 'shot', -26, 2, 96), 'dooropen': (dooropen, 'shot', -19, 2, 112),
     'doorbell': (doorbell, 'shot', -21, 1, 96), 'umbrella': (umbrella, 'shot', -20, 2, 96), 'steam': (steam, 'shot', -20, 1, 80),
     'coins': (coins, 'shot', -20, 1, 80), 'neonon': (neonon, 'shot', -20, 1, 80), 'neonoff': (neonoff, 'shot', -19, 1, 80),
-    'thought': (thought, 'shot', -22, 2, 96), 'crowd': (crowd, 'shot', -23, 1, 80), 'tram': (tram, 'shot', -15, 1, 80),
+    'thought': (thought, 'shot', -22, 2, 96), 'crowd': (crowd, 'shot', -23, 1, 80), 'tram': (tram, 'shot', -18, 1, 80),
     'bell': (bell, 'shot', -18, 1, 96), 'cat': (cat, 'shot', -21, 1, 80),
 }
 
@@ -421,7 +421,7 @@ if __name__ == '__main__':
     path = HERE / 'report.json'; rep = json.loads(path.read_text()) if path.exists() and only else {'files': {}}
     for name, (make, kind, target, ch, kbps) in SET.items():
         if only and name not in only: continue
-        y = make(); L, bars, edits = None, None, []
+        rng = np.random.default_rng(zlib.crc32(name.encode())); y = make(); L, bars, edits = None, None, []
         if kind == 'score': y, bars, edits = y
         if ch == 1: y = mono(y)
         if kind in ('score', 'bed'):
@@ -434,3 +434,7 @@ if __name__ == '__main__':
     rep['files'] = {k: rep['files'][k] for k in SET if k in rep['files']}
     rep['total_bytes'] = sum(r['bytes'] for r in rep['files'].values()); path.write_text(json.dumps(rep, indent=1))
     print('total', round(rep['total_bytes'] / 1e6, 2), 'MB')
+    # The page keeps its own copy of the loop lengths; a wrong one is a hiccup every few seconds that no click test sees.
+    js = (HERE.parents[1] / 'js' / 'sound.js').read_text(encoding='utf-8'); table = lambda name: dict(re.findall(r'(\w+): ([\d.]+)', re.search(rf'const {name} = {{(.*?)}}', js).group(1)))
+    beds, bars = table('BEDS'), table('SCORE'); bad = [k for k, r in rep['files'].items() if 'loop_s' in r and (int(bars[k]) != r['bars'] if 'bars' in r else abs(float(beds[k]) - r['loop_s']) > 2e-5)]
+    if bad: sys.exit(f'js/sound.js has another loop length for: {bad}')

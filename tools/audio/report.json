@@ -526,26 +526,26 @@
    "kbps": 80,
    "bytes": 62640,
    "file_s": 6.2,
-   "lufs_i": -19.4,
-   "lufs_max_400ms": -18.5,
-   "true_peak_dbtp": -16.3,
+   "lufs_i": -20.4,
+   "lufs_max_400ms": -19.2,
+   "true_peak_dbtp": -16.9,
    "loop_s": 5.5,
    "start_s": 0.5,
-   "loop_start_s": 0.33463,
-   "loop_end_s": 5.83462,
-   "period_error_db": -20.8,
+   "loop_start_s": 0.35415,
+   "loop_end_s": 5.85415,
+   "period_error_db": -21.6,
    "wrap": {
     "click": 1.0,
-    "corner_dbfs": -31.4,
-    "level_step_db": 1.13,
-    "spectral_step_db": 1.72,
+    "corner_dbfs": -45.5,
+    "level_step_db": 1.15,
+    "spectral_step_db": 2.35,
     "elsewhere_level_step_db": [
-     0.62,
-     1.3
+     0.53,
+     1.92
     ],
     "elsewhere_spectral_step_db": [
-     2.31,
-     4.07
+     2.48,
+     3.54
     ]
    }
   },
@@ -555,26 +555,26 @@
    "kbps": 80,
    "bytes": 133200,
    "file_s": 13.257,
-   "lufs_i": -26.6,
-   "lufs_max_400ms": -19.4,
+   "lufs_i": -26.5,
+   "lufs_max_400ms": -19.2,
    "true_peak_dbtp": -3.3,
    "loop_s": 12.556917,
    "start_s": 0.5,
-   "loop_start_s": 0.34523,
-   "loop_end_s": 12.90215,
-   "period_error_db": -4.6,
+   "loop_start_s": 0.38202,
+   "loop_end_s": 12.93894,
+   "period_error_db": -6.1,
    "wrap": {
-    "click": 0.89,
-    "corner_dbfs": -51.4,
-    "level_step_db": 3.05,
-    "spectral_step_db": 5.92,
+    "click": 1.0,
+    "corner_dbfs": -58.0,
+    "level_step_db": 3.58,
+    "spectral_step_db": 6.24,
     "elsewhere_level_step_db": [
-     3.24,
-     9.65
+     3.4,
+     9.71
     ],
     "elsewhere_spectral_step_db": [
-     6.73,
-     11.82
+     7.06,
+     12.14
     ]
    }
   },
@@ -585,25 +585,25 @@
    "bytes": 108288,
    "file_s": 8.956,
    "lufs_i": -26.0,
-   "lufs_max_400ms": -24.1,
-   "true_peak_dbtp": -11.1,
+   "lufs_max_400ms": -24.0,
+   "true_peak_dbtp": -10.7,
    "loop_s": 8.255854,
    "start_s": 0.5,
-   "loop_start_s": 0.26423,
-   "loop_end_s": 8.52008,
-   "period_error_db": -3.8,
+   "loop_start_s": 0.45725,
+   "loop_end_s": 8.7131,
+   "period_error_db": -4.3,
    "wrap": {
-    "click": 1.0,
-    "corner_dbfs": -23.1,
-    "level_step_db": 0.7,
-    "spectral_step_db": 4.27,
+    "click": 0.95,
+    "corner_dbfs": -33.0,
+    "level_step_db": 2.08,
+    "spectral_step_db": 4.88,
     "elsewhere_level_step_db": [
-     2.21,
-     8.54
+     1.92,
+     8.93
     ],
     "elsewhere_spectral_step_db": [
-     3.45,
-     7.39
+     3.48,
+     7.95
     ]
    }
   },
@@ -613,9 +613,9 @@
    "kbps": 112,
    "bytes": 21840,
    "file_s": 1.5,
-   "lufs_i": -15.3,
-   "lufs_max_400ms": -13.6,
-   "true_peak_dbtp": -2.2
+   "lufs_i": -17.3,
+   "lufs_max_400ms": -15.5,
+   "true_peak_dbtp": -3.6
   },
   "pushsoft": {
    "kind": "shot",
@@ -673,9 +673,9 @@
    "kbps": 112,
    "bytes": 67872,
    "file_s": 4.8,
-   "lufs_i": -19.5,
-   "lufs_max_400ms": -15.8,
-   "true_peak_dbtp": -4.4
+   "lufs_i": -21.0,
+   "lufs_max_400ms": -17.3,
+   "true_peak_dbtp": -6.0
   },
   "pen1": {
    "kind": "shot",
@@ -723,9 +723,9 @@
    "kbps": 112,
    "bytes": 21840,
    "file_s": 1.5,
-   "lufs_i": -26.4,
+   "lufs_i": -26.7,
    "lufs_max_400ms": -19.4,
-   "true_peak_dbtp": -4.8
+   "true_peak_dbtp": -4.5
   },
   "doorbell": {
    "kind": "shot",
@@ -773,9 +773,9 @@
    "kbps": 80,
    "bytes": 29520,
    "file_s": 2.9,
-   "lufs_i": -24.7,
+   "lufs_i": -24.6,
    "lufs_max_400ms": -20.4,
-   "true_peak_dbtp": -7.6,
+   "true_peak_dbtp": -7.2,
    "cue_s": 0.74
   },
   "neonoff": {
@@ -786,7 +786,7 @@
    "file_s": 2.0,
    "lufs_i": -25.0,
    "lufs_max_400ms": -19.4,
-   "true_peak_dbtp": -7.0
+   "true_peak_dbtp": -7.6
   },
   "thought": {
    "kind": "shot",
@@ -815,9 +815,9 @@
    "kbps": 80,
    "bytes": 100560,
    "file_s": 10.0,
-   "lufs_i": -21.8,
-   "lufs_max_400ms": -15.5,
-   "true_peak_dbtp": -5.1,
+   "lufs_i": -24.8,
+   "lufs_max_400ms": -18.4,
+   "true_peak_dbtp": -7.8,
    "cue_s": 4.0
   },
   "bell": {
