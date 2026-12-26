@@ -52,7 +52,7 @@ h1,h2,p{margin:0}
 .words em{font-style:normal}.red{color:var(--red)}.brown{color:var(--brown)}
 .words .hint,.words .small{font-size:calc(var(--type)*.81);line-height:calc(var(--cell)*.77);color:#46524b}
 .words .acts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0 2px -8px}
-.words .say{font:400 calc(var(--type)*1.75)/var(--cell) Pen,PenZh,cursive;color:var(--red);-webkit-text-stroke:.45px var(--red);min-height:var(--cell);margin-top:3px}
+.words .say{font:400 calc(var(--type)*1.75)/var(--cell) Pen,PenZh,cursive;color:var(--red);-webkit-text-stroke:.45px var(--red);min-height:var(--cell);margin-top:9px}
 .words .say:empty{min-height:0}
 .words[data-stop=sniffs] .say{color:var(--brown);-webkit-text-stroke-color:var(--brown)}
 
@@ -108,8 +108,8 @@ h1,h2,p{margin:0}
 
 /* ---------- upright screens: the sheet is held at the bottom, the street is above it ---------- */
 @media (max-aspect-ratio:1/1){
-  :root{--cell:22px;--rows:7;--type:14.5px;--w:min(calc(100vw - 44px),calc(var(--cell)*22));--step:140vh;--sheet:min(470px,56vh);--sq:min(22px,calc((100vw - 184px)/9))}
-  @supports (height:1svh){:root{--sheet:min(470px,56svh)}}
+  :root{--cell:22px;--rows:6;--type:14.5px;--w:min(calc(100vw - 44px),calc(var(--cell)*22));--step:140vh;--sheet:min(502px,59.4vh);--sq:min(40px,calc(var(--w)/9))}
+  @supports (height:1svh){:root{--sheet:min(502px,59.4svh)}}
   .sheet{right:auto;left:50%;top:auto;bottom:0;width:calc(var(--w) + 32px);padding:12px 16px calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.4deg);transform-origin:50% 100%;height:var(--sheet);flex-direction:column;
     clip-path:polygon(0 .4%,34% 0,67% .5%,100% 0,100% 100%,0 100%)}
   .js .sheet{display:flex}
@@ -122,20 +122,20 @@ h1,h2,p{margin:0}
   .words .hint,.words .small{font-size:12px;line-height:17px}
   .words .acts{margin:4px 0 0 -8px;gap:0 6px}
   .act{padding:8px 12px 9px;font-size:15px}
-  .words .say{font-size:24px;line-height:21px;margin-top:2px}
+  .words .say{font-size:24px;line-height:21px;margin-top:6px}
   .words[data-stop=credits] h2{font-size:20px;margin-bottom:2px}.words[data-stop=credits] p{font-size:13.5px;line-height:18.5px}.words[data-stop=credits] .small{font-size:11.5px;line-height:15px}.words[data-stop=credits] .act{font-size:14px;padding:6px 10px 7px}
-  .map{margin-top:6px}.map a{height:30px;font-size:14px}
-  .sound{right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:30px}.sound button{padding:5px 6px}
+  .map{margin-top:6px}.map a{height:34px;font-size:18px}      /* big enough for a thumb, so the sound goes on a line of its own */
+  .sound{position:static;flex:none;height:32px;margin:4px 0 0 -8px;gap:10px}.sound button{padding:5px 10px}
 }
-@media (max-aspect-ratio:1/1) and (max-width:380px){.sound button{padding:5px 4px;font-size:12px}.map a{font-size:12.5px}}
 @media (max-aspect-ratio:1/1) and (max-height:790px){
-  :root{--rows:5;--type:13.5px;--sheet:64vh} @supports (height:1svh){:root{--sheet:64svh}}
+  :root{--rows:4;--type:13.5px;--sheet:66vh} @supports (height:1svh){:root{--sheet:66svh}}
+  .map a{height:30px;font-size:16px}.sound{height:28px;margin-top:2px}.sound button{padding:3px 10px}
   .words h1,.words h2{font-size:21px;margin-bottom:3px}.verb{width:32px;height:32px;font-size:26px}
   .words p{line-height:1.38}.act{font-size:14px;padding:6px 10px 8px;line-height:21px}.words .say{font-size:22px;line-height:19px}
   .words[data-stop=credits] p{font-size:13px;line-height:17px}.words[data-stop=credits] .small{font-size:11px;line-height:14px}
 }
-@media (max-aspect-ratio:1/1) and (max-height:700px){:root{--rows:4}}
-@media (max-aspect-ratio:1/1) and (max-height:620px){:root{--rows:2;--type:12.5px;--sheet:68vh}.words .hint{display:none}.act{font-size:13px;padding:4px 8px 6px}.words .say{font-size:20px;line-height:17px}}
+@media (max-aspect-ratio:1/1) and (max-height:700px){:root{--rows:3}}
+@media (max-aspect-ratio:1/1) and (max-height:620px){:root{--rows:1;--type:12.5px;--sheet:72vh}.words .hint{display:none}.text{overflow:auto;pointer-events:auto}.map a{height:26px;font-size:14px}.act{font-size:13px;padding:4px 8px 6px}.words .say{font-size:20px;line-height:17px}}
 
 /* ---------- big screens get a bigger sheet ---------- */
 @media (min-width:1500px) and (min-height:880px){:root{--cell:29px;--type:17.8px}}
@@ -157,6 +157,8 @@ h1,h2,p{margin:0}
 }
 @media (min-aspect-ratio:1/1) and (max-height:380px){:root{--rows:5}}
 @media (min-aspect-ratio:1/1) and (max-height:345px){:root{--rows:3}}
+/* a high contrast theme paints its own colours; what is drawn has to stay readable on them */
+@media (forced-colors:active){.sheet{border:1px solid CanvasText}#drawing,#poster{forced-color-adjust:none}#drawing{background:var(--paper)}.map a[aria-current]{forced-color-adjust:none}.sound [aria-pressed=true]{text-decoration:underline}.act path,.sound path{stroke:ButtonText}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
 
 /* ---------- the picture edition: no WebGL ---------- */
