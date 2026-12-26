@@ -42,6 +42,15 @@ def flank(m, f, D, h, back, zt, piece, sid, emit, tint=(1, 1, 1), nx=10, nz=14):
             i0 = m.n; m.quad(*p, mat=lay, emit=emit, sid=sid, uv=[(u0 + (u1 - u0) * q / nx, v0 + (v1 - v0) * r / nz) for q, r in c])
             if m.n > i0: m.C[i0:] = [dim(tint, g(d0 + (d1 - d0) * q / nx, z0 + (z1 - z0) * r / nz)) for q, r in c]
 
+def hang(m, f, h, back, zt, card, sid, emit):
+    """A notice in a thin frame. card: x, y, w, h on the trade sheet in pixels, then d0, z0 and its height on the wall."""
+    x, y, w, t, d0, z0, H = card; W = H * w / t; into = -1 if h > 0 else 1; g = room_light(back, zt); o = .05 if h * into < 0 else .05; q = [(d0, z0), (d0 + W, z0), (d0 + W, z0 + H), (d0, z0 + H)]; u = (x / 1024, (x + w) / 1024); v0, v1 = 1 - (y + t) / 1024, 1 - y / 1024
+    if h > 0: u = u[::-1]           # the wall on that side is read the other way
+    for e, k, mt, col in ((.014, o - .004, "white", (.05, .045, .04)), (0, o, "trade", (1, 1, 1))):
+        p = [f(h + into * (k + .02), z + (e if z > z0 else -e), d + (e if d > d0 else -e)) for d, z in q]; uv = [(u[0], v0), (u[1], v0), (u[1], v1), (u[0], v1)]; c = [dim(col, g(*r)) for r in q]
+        if h > 0: p, uv, c = p[::-1], uv[::-1], c[::-1]
+        i0 = m.n; m.quad(*p, mat=mt, uv=uv, emit=emit, sid=sid); m.C[i0:] = c
+
 def lid(m, f, back, zt, sid, emit, col, floor):
     """Ceiling and floor, which are only ever glimpsed."""
     n = 5; g = lambda d: .30 + .45 * math.exp(-((d - .7) / .8) ** 2)
@@ -68,8 +77,12 @@ ROOMS = {
     "laundry":  [[("laundry", (.14, .03, .50, 1), .02, 2.4, KH, 3.46, .35)]],
     "cafe":     [[("cafe", (.62, .03, .98, 1), .02, 2.4, KH, 3.46, .30)]],
 }
+# what is pinned up: a price list, a warning, a boast
+CARDS = {"watch": [(384, 576, 256, 224, .30, 1.72, .46)], "movers": [(0, 256, 256, 320, .26, 1.30, .72)], "office": [(640, 672, 192, 128, .30, 1.70, .40)], "seafood": [(640, 576, 384, 96, .12, 2.62, .30)],
+         "karaoke": [(512, 256, 256, 320, .30, 1.35, .74)], "tailor": [(768, 256, 256, 320, .18, 1.40, .62)], "laundry": [(256, 256, 256, 320, .22, 1.35, .72)], "cafe": [(64 * k, 576, 64, 224, .16 + k * .20, 2.06, .58) for k in range(6)]}
 def room(m, f, D, name, sid, emit, back, zt, s):
     far = s * -SH; R = ROOMS[name]
     for h, P, fine in ((far, R[0], 1), (-far, R[-1], 0)):
         for p in P: flank(m, f, D, h, back, zt, (*p[:3], min(p[3], back), *p[4:]), sid, emit * .85, nx=12 if fine else 5, nz=16 if fine else 7)
+        for c in CARDS.get(name, ()): hang(m, f, h, back, zt, c, sid, emit)
     lid(m, f, back, zt, sid, emit, (.5, .5, .46), ("pavers", (.5, .5, .5)))

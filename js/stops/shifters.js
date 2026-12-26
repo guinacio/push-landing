@@ -42,6 +42,7 @@ void main(){ vec3 tex = vK > .5 ? texture(uTex, vec3(vUv, vK)).rgb : vec3(1.), a
   float lod = mix(mix(4.5, 3.2, gold), 5.4, steel); vec3 e = around(vW, r, lod, mix(mix(.03, .016, gold), .10, steel));
   vec3 F = mix(vec3(.045 + .75 * fr), mix(alb, vec3(1.), fr * .8), max(gold, steel)); float body = mix(mix(1., .34, gold), .22, steel);
   vec3 c = alb * L * body + e * F * mix(1., ao, .85) * mix(mix(.55, 1.15, gold), .62, steel); if (glass > .5) c = alb * L * .85 + e * (.05 + .95 * fr);
+  if (vM == 6. && gild < .5) c = alb * L * .30 + (alb + .02) * 2.6 * around(vW, normalize(refract(-V, n, .72)), 3., .03) + e * (.06 + .94 * fr);
   if (vM > 3.5 && n.y > .5) c = mix(c, vec3(1., .52, .12) * on * .34, row5(vW, r, mix(.25, .06, glass)) * mix(.55, .4 + fr, glass));
   c += alb * vC.a * 8. * on; float k = 1. - exp(-distance(vW, uCam) * .0085); o0 = vec4(mix(c, uFog * (.35 + .65 * lit(vW.z)), k * .8), 1.); o1 = vec4(0.); }`;
 
@@ -70,7 +71,7 @@ export default {
     if ((o.past && o.k !== undefined) || Math.abs((paper ? app.walk.bound : app.walk.k) - 6) > 3) return;
     for (const p of this.layout(t)) {
       const sh = this.shown[p.id], bk = this.back[p.id], u = sh !== undefined ? app.still ? 1 : clamp((t - sh) / T) : bk !== undefined && !app.still ? 1 - clamp((t - bk) / .5) : 0, i = p.id, hot = !paper && this.hot === i, g = i === REAL ? t - this.glad : 9, joy = !app.still && g < 1.6 ? 1 - g / 1.6 : 0;
-      app.cast.shadow.put(p.x, Y + .003, p.z, .60); if (!paper) this.row[i].set(p.x, Y, p.z, 1 - u * .8);
+      app.cast.shadow.put(p.x, Y + .003, p.z, .60); if (!paper) this.row[i].set(p.x, Y, p.z, 1 - u);
       if (paper) { const wave = i === REAL && !app.still ? Math.sin(t * 3) * .3 : 0; this.one(i, p, 0, YAW, 0, 0, 0, 1, t - this.t0 < 6.4 ? 1 : 0, wave); continue; }
       // every arm keeps its own time
       const beat = 2.1 + (i * 7 % 5) * .23, wave = app.still ? -.25 + (i * 3 % 5) * .13 : -.10 + .38 * Math.sin(t * (beat + joy * 9) + i * 2.4); this.turn(p, u, (hot && !u ? .03 : 0) + joy * Math.abs(Math.sin(g * 9)) * .09, YAW + (hot ? -.12 : 0) + joy * Math.sin(g * 9) * .25, wave);

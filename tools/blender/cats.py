@@ -3,7 +3,7 @@
     from cats import SHIFTERS        # -> [lucky, carton, saltfish, till]
 
 js/stops/shifters.js draws these with its own shader, which reads the S number of a face as what it is made of:
-  0 paint and paper   1 gold plastic   2, 3 the same on the arm that waves   4 steel   5 paper under glass
+  0 paint and paper   1 gold plastic   2, 3 the same on the arm that waves   4 steel   5 paper under glass   6 glass
 All of them stand on z = 0, front toward -Y.
 """
 import math, random
@@ -144,11 +144,12 @@ def carton_mesh():
 
 def saltfish_mesh():
     """Salted fish, dried flat, balancing on its tail as it was asked to."""
-    m = Mesh("saltfish", False); C, B, D = (.50, .36, .19), (.62, .52, .36), (.26, .17, .085); n = 14
+    m = Mesh("saltfish", False); C, B, D = (.50, .36, .19), (.62, .52, .36), (.26, .17, .085); n = 16
     prof = [(.030, .012, .030, 0), (.075, .018, .034, 0), (.13, .028, .056, .004), (.20, .034, .082, .008), (.28, .036, .096, .010), (.35, .036, .092, .008), (.41, .034, .078, .004), (.46, .028, .060, .0), (.50, .019, .040, -.004), (.525, .008, .020, -.006)]      # height, half thickness, half depth, belly
     R = [[V((o + b*math.cos(math.tau*j/n)*(1 if math.cos(math.tau*j/n) > 0 else .92), a*math.sin(math.tau*j/n), z)) for j in range(n)] for z, a, b, o in prof]
-    def coat(i, j): k = math.cos(math.tau*(j + .5)/n); s = 1 + .14*math.sin(i*2.7 + j*4.1); return dim(mix(C, B if k > 0 else D, min(1, abs(k)*1.1) ** 2), s)
-    X.sweep(m, R, coat, ends="ab")
+    i0 = m.n; X.sweep(m, R, C, ends="ab")
+    def coat(p, c, e): k = max(-1, min(1, p[0] / .085)); q = 1 + .10*math.sin(p[2]*61 + p[0]*38) + .07*math.sin(p[2]*140 - p[0]*95); return dim(mix(C, B if k > 0 else D, abs(k) ** 1.3), q * (.72 if p[2] > .43 else 1)), e
+    X.wash(m, i0, coat)
     for o in (-1, 1):
         y = o*.003; F = lambda p, c, o=o, y=y: face(m, [(x, y, z) for x, z in p], (0, o, 0), c)
         for x0, x1 in ((-.105, -.02), (-.02, .0), (.0, .02), (.02, .105)): F([(x0*.28, .060), (x1*.28, .060), (x1, .0 + .014*(abs(x1) < .05)), (x0, .0 + .014*(abs(x0) < .05))], dim(D, .8 + .5*(abs(x0 + x1) < .05)))

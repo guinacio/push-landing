@@ -6,7 +6,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from kit import *
-import inside
+import inside, clutter
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORK, OUT = ARGS[0], ARGS[1]
@@ -180,8 +180,7 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
             if rg.random() < .62:   # air conditioner, and the towel under it
                 x = hc + rg.choice([-.3, 0, .35]); zz = zb - .52
                 g = rg.uniform(.45, .8)
-                fbox(walls, f, x - .36, x + .36, zz, zz + .44, -.42, 0, col=(g, g, g * .93), mat="concrete")
-                for q in range(5): fq(walls, f, x - .30, x + .30, zz + .06 + q * .07, zz + .09 + q * .07, -.425, col=(.05, .05, .05), dens=2)
+                clutter.aircon(walls, f, x, zz, g * .9, k < 2)
                 fcyl(walls, f, (x + .30, zz, -.2), (x + .30, zz - 1.1, -.05), .012, sides=3, col=(.5, .5, .48))
             if cage:
                 D = .55
@@ -192,9 +191,8 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
                 walls.quad(f(a - .2, zt + .12, -D - .15), f(c + .2, zt + .12, -D - .15), f(c + .2, zt + .34, 0), f(a - .2, zt + .34, 0), mat="shutter", col=(.7, .85, .75))
                 for q in range(rg.randint(1, 3)):
                     hh = rg.uniform(a, c); rr = rg.uniform(.08, .13)
-                    fcyl(walls, f, (hh, zb - .10, -.3), (hh, zb + .12, -.3), rr, r2=rr * 1.2, sides=6, col=(.55, .25, .14))
-                    for t in range(5):
-                        an = rg.uniform(0, 6.28); walls.quad(f(hh, zb + .1, -.3), f(hh + .16*math.cos(an), zb + .32, -.3 + .16*math.sin(an)), f(hh + .06, zb + .52, -.3), f(hh, zb + .1, -.3), col=(.10, .30, .10), dens=1)
+                    for t in range(5): an = rg.uniform(0, 6.28)
+                    if k < 3 or q == 0: clutter.plant(walls, f(hh, zb - .10, -.32), random.Random(int(an * 1e4)), max(0, 2 - k))
             elif rg.random() < .30:  # washing on a pole
                 zz = zb - .10
                 walls.tube([f(a - .2, zz, -.10), f(c + .3, zz + .05, -1.05)], .016, col=(.6, .5, .3), sides=4)
@@ -484,8 +482,8 @@ def build_furniture():
     # static clutter by the shutters: bags, crates, foam boxes
     for s, y, n in ((-1, 18.2, 5), (1, 28.5, 6), (1, 48.4, 7), (-1, 58.2, 5), (1, 78.6, 6), (-1, 88.5, 5), (-1, 98, 4), (1, 99, 4)):
         for q in range(n):
-            f = side(s, y); h = rg.uniform(-2.6, 2.6); sz = rg.uniform(.35, .6); c = rg.choice([(.9, .9, .88), (.55, .38, .22), (.15, .25, .55), (.5, .36, .20)])
-            walls.box(f(h, KH + sz * .35, -.45), (sz, sz * 1.2, sz * .7), col=c, rz=rg.uniform(-.4, .4))
+            f = side(s, y); h = rg.uniform(-2.6, 2.6); sz = rg.uniform(.35, .6); c = rg.choice((0, 1, 2, 3))
+            clutter.heap(walls, f(h, KH, -.45), sz, math.pi / 2 + rg.uniform(-.4, .4), random.Random(int(sz * 1e6) + c))
 
 def build_ends():
     # near end: the cafe we came out of
@@ -595,7 +593,7 @@ def crate_mesh():
 def bottle_mesh():
     m = Mesh("bottle", False); c = (.05, .32, .14)
     prof = [(0, .036), (.02, .038), (.15, .038), (.20, .022), (.27, .014), (.285, .017), (.30, .017)]
-    for (z0, r0), (z1, r1) in zip(prof, prof[1:]): m.cyl((0, 0, z0 - .15), (0, 0, z1 - .15), r0, r2=r1, sides=9, col=c)
+    for (z0, r0), (z1, r1) in zip(prof, prof[1:]): m.cyl((0, 0, z0 - .15), (0, 0, z1 - .15), r0, r2=r1, sides=9, col=c, sid=6)      # 6 is glass, to the shader that asks (js/stops/shifters.js)
     m.cyl((0, 0, -.10), (0, 0, -.02), .0392, sides=9, col=(.85, .80, .62)); return m
 
 def shard_mesh():
