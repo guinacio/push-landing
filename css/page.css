@@ -180,7 +180,7 @@ h1,h2,p{margin:0}
 
 /* ---------- the picture edition: no WebGL ---------- */
 .flat #view{display:none}
-.flat .act:not(#push,#gently,#listen .act),.flat .do{display:none}
+.flat .act:not(#push,#gently,#book,#listen .act),.flat .do{display:none}
 .flat .acts.thread{display:none}
 .flat .words :is(.b,.c){display:block}
 
