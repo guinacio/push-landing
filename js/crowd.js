@@ -1,51 +1,115 @@
 // Pedestrians and the tram. Both are pure functions of time and of the ideas they have been given,
 // which is why the paper can ask where they will be in four seconds and get a true answer.
-const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+//
+// Everybody has a plan: a list of stretches, each of which starts exactly where the one before it left them. An idea
+// never changes the past, it cuts the plan off a moment from now and writes a new end. So nobody can jump, whatever
+// is thought and however often, and the street and the paper read the same list. A hovered idea is a copy of it.
+import { route, at, along, ground, HOMES } from './paths.js';
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const rand = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const COATS = [[.05, .05, .07], [.16, .17, .20], [.30, .26, .20], [.08, .12, .24], [.25, .055, .05], [.06, .11, .09], [.36, .34, .31], [.14, .07, .11]];
 const BROLLY = [[.03, .03, .04], [.55, .04, .05], [.05, .10, .32], [.05, .24, .16], [.70, .52, .06], [.42, .10, .30], [.55, .55, .58], [.10, .10, .12], [.62, .22, .05]];
 
+// ------------------------------------------------------------------ plans
+const LAG = .1, GO = .4, STAY = 15, HEAD = -25.2, GAP = .60, QX = -4.45;        // seconds to get up to speed; how long a queue lasts; where it starts
+const ramp = s => { if (s <= 0) return 0; const x = s / GO; return x >= 1 ? s - GO / 2 : GO * (x * x * x - x * x * x * x / 2); };      // distance covered while speeding up to 1
+export const stride = v => clamp(.62 + .52 * Math.abs(v), .72, 2.2);        // metres in two steps, for somebody 1.70 tall
+const side = h => clamp(h * 2.2 + .95 * Math.exp(-h * h * 9), -1, 1);        // which way to give way: by lane, and in the same lane by seniority. No step in it.
+const tm2 = {};
+/* A stretch is one of
+     walk   { t, d, v0, v, ox, ph }        along the route: from d, going from speed v0 to v; ox is how far off the lane it began
+     go     { t, pts, L, T, c, ph }        straight to a place in the queue, at speed c, there after T seconds
+     stand  { t, x, z, ph, place, until }  in the queue
+   and `why` says what is on that person's mind. */
 export class Crowd {
   constructor(n, stage) {
-    this.ideas = [];                              // { t, kind }
+    this.ideas = []; this.maybe = null; this.seen = null;                    // { t, kind }; one that is only being hovered over; the plans that go with that
+    const L = route(-1, 0, { z: -12.66 }, { z: -42.66 }).len, lap = Array.from({ length: 3 }, (_, k) => Math.max(L, route(-1, k, { z: -12.66 }, { z: -42.66 }).len));
+    // Whoever shares a lane shares a pace, and the long way round is three times the short one: neighbours in a lane stay the same neighbours.
+    const LANES = [-1, 1].map(s => [0, 1, 2].map(k => ({ v: [1.20, 1.06, .74][k], dir: (k === 1) === (s < 0) ? -1 : 1 })));
+    const make = { near: k => route(-1, k, { z: -12.66 }, { z: -42.66 }, lap[k]), long: k => route(-1, k, { z: -3.36 - .09 * k, corner: 1 }, { z: -102.66 }, lap[k] * 3), right: k => route(1, k, { z: -5.33 }, { z: -45.33 }), far: k => route(1, k, { z: -65.33 }, { z: -105.6 - .2 * k, corner: 1 }) };
+    const R = Object.fromEntries(Object.entries(make).map(([n, f]) => [n, [0, 1, 2].map(f)])), seats = {};
     this.people = Array.from({ length: n }, (_, i) => {
-      const local = i < stage, side = local ? -1 : (i % 2 ? 1 : -1), a = rand(i + 1), b = rand(i + 51), c = rand(i + 91);
-      return { i, local, side, x: side * (3.85 + a * 1.35), dir: b < .5 ? 1 : -1, v: .75 + c * .5, z0: rand(i + 7) * 200, h: .93 + rand(i + 13) * .13,
-        from: local ? -16.5 : side < 0 ? -5.5 : i % 4 === 1 ? -5.5 : -64, len: local ? 26 : side < 0 ? 96 : i % 4 === 1 ? 48 : 39, coat: COATS[i % COATS.length], bro: BROLLY[(i * 5) % BROLLY.length], lag: .2 + rand(i + 23) * 2.6, up: rand(i + 3) > .12, bag: [0, 1, 0, 2, 0, 3, 1][i % 7], q: 0 };
+      const local = i < stage, side = local ? -1 : (i % 2 ? 1 : -1), on = local ? 'near' : side < 0 ? 'long' : i % 4 === 1 ? 'right' : 'far', key = on; const m = seats[key] = (seats[key] ?? -1) + 1;
+      return { i, local, side, on, m, k: m % 3, lag: .2 + rand(i + 23) * 2.6, h: .93 + rand(i + 13) * .13, coat: COATS[i % COATS.length], bro: BROLLY[(i * 5) % BROLLY.length], up: rand(i + 3) > .12, bag: [0, 1, 0, 2, 0, 3, 1][i % 7] };
     });
-    this.people.filter(p => p.local).sort((a, b) => a.lag - b.lag).forEach((p, k) => p.q = k);
-  }
-  think(kind, t) { this.ideas = this.ideas.filter(e => t - e.t < 40).concat({ t, kind }); }
-  calm(t) { const e = this.ideas.at(-1); return !e || t - e.t > 15; }
-
-  where(p, t, out) {
-    let tau = t, w = 0, s0 = 0, open = p.up ? 1 : 0, run = 1, face = 0, hurry = 0;
-    if (p.local) for (const e of this.maybe ? [...this.ideas, this.maybe] : this.ideas) {
-      const s = t - e.t - p.lag; if (s <= 0) continue;
-      if (e.kind === 'dry') { const back = 13 + p.lag * 1.6; open *= 1 - ease(s / .35) * (1 - ease((s - back) / .5)); }
-      if (e.kind === 'stove') {                      // stop, think, run home, slow down, wonder why
-        const a = clamp(s, 0, .7), b = clamp(s - .7, 0, 4.4), c = clamp(s - 5.1, 0, 1.4); tau += -a - b * (1 + 2.6 / p.v) - c; hurry = s > .7 && s < 5.1 ? 1 : 0; run = s < .7 || (s > 5.1 && s < 6.5) ? 0 : 1; if (hurry) face = Math.PI;
-      }
-      if (e.kind === 'queue') { const stay = 15; s0 = s; tau -= Math.min(s, stay + 2.2); w = ease(s / 2.2) * (1 - ease((s - stay) / 2.2)); run = s < 2.2 || s > stay ? 1 : 0; }
+    for (const p of this.people) {
+      const all = this.people.filter(q => q.on === p.on && q.k === p.k), j = all.indexOf(p), g = LANES[p.side < 0 ? 0 : 1][p.k]; p.route = R[p.on][p.k]; p.dir = g.dir; p.v = g.v; p.home = HOMES[p.k];
+      // short and long rounds of one lane take turns in the same row of places
+      const near = this.people.filter(q => q.on === 'near' && q.k === p.k).length, gap = p.on === 'long' ? p.route.len / (near * 3) : p.route.len / all.length, turn = p.on === 'long' ? Math.floor((j + .5) * near * 3 / all.length) + .5 : j; p.d0 = gap * (turn + (rand(p.i + 7) - .5) * .22) + p.k * 2.3;
+      p.plan = [{ kind: 'walk', t: 0, d: p.d0, v0: p.dir * p.v, v: p.dir * p.v, ox: 0, ph: rand(p.i + 41) }];
     }
-    const d = p.z0 + p.dir * p.v * tau, u = ((d % p.len) + p.len) % p.len; let z = p.from - u, x = p.x;
-    const edge = Math.min(u, p.len - u); if (p.local && edge < 1.6) x += p.side * (1.6 - edge) * 1.6;      // they come out of doorways and go into them
-    x += Math.sin(d * .35 + p.i) * .16; if (p.side > 0 && !p.local) x -= 1.75 * (ease((-15 - z) / 1.6) * (1 - ease((-22 - z) / 1.6)));      // round the boxes
-    let yaw = p.dir > 0 ? Math.PI : 0;                                  // the model faces +Z
-    yaw += face; if (w > 0) { const qx = -4.35 + Math.sin(p.q * 2.1) * .05, qz = -25.2 - p.q * .60, back = s0 > 15 ? -1 : 1; if (run === 0) yaw = 0; else if (w < 1) yaw = (qz - z) * back > 0 ? 0 : Math.PI; x += (qx - x) * w; z += (qz - z) * w; }
-    out.x = x; out.z = z; out.yaw = yaw; out.open = open; out.amp = run * (hurry ? 1.5 : 1); out.ph = (Math.abs(d) * 4.2 + p.i) * (w > .02 && w < .98 ? 1 : 1) + (hurry ? t * 9 : 0) + (w > .02 && w < .98 ? t * 7 : 0); return out;
+    this.locals = this.people.filter(p => p.local);
+  }
+  calm(t) { const e = this.ideas.at(-1); return !e || t - e.t > 15; }
+  think(kind, t) {
+    const next = this.imagine({ kind, t }); this.locals.forEach((p, i) => { p.plan = next[i]; let k = 0; while (k < p.plan.length - 1 && p.plan[k + 1].t < t - 40) k++; p.plan = p.plan.slice(k); });      // what is over is forgotten, but not where it left them
+    this.ideas = this.ideas.filter(e => t - e.t < 40).concat({ t, kind }); this.seen = null;
+  }
+
+  // the plans of everybody within earshot, if this idea were had
+  imagine(e) {
+    const now = this.locals.map(p => ({ p, s: e.t + p.lag, plan: p.plan })); if (e.kind === 'dry') return now.map(n => n.plan);
+    for (const n of now) { n.k = n.plan.length - 1; while (n.k > 0 && n.plan[n.k].t > n.s) n.k--; n.cut = n.plan[n.k]; n.kept = n.plan.slice(0, n.k + 1); n.o = { ...this.on(n.p, n.cut, n.s, {}) }; }
+    if (e.kind === 'stove') return now.map(n => { const { p, s } = n, V = p.dir * p.v; this.walk(n, s, 0, 'think'); this.walk(n, s + .7, -p.dir * 2.6, 'home'); this.walk(n, s + 5.1, 0, 'wonder'); this.walk(n, s + 6.5, V); return n.kept; });
+    // a queue: whoever is in one stays in it for longer, the rest go to the end of it, nearest first, so that nobody has to push past
+    const inIt = n => n.cut.place !== undefined, taken = new Set(now.filter(inIt).map(n => n.cut.place)), free = []; for (let q = 0; free.length < now.length; q++) if (!taken.has(q)) free.push(q);
+    const rest = now.filter(n => !inIt(n)), order = [...rest].sort((a, b) => b.o.z - a.o.z); order.forEach((n, i) => n.place = free[i]);
+    return now.map(n => {
+      const { p, s } = n, until = s + STAY; let stand;
+      if (inIt(n)) { const c = n.cut; if (c.kind === 'go') { const o = this.on(p, c, c.t + c.T, {}); stand = { kind: 'stand', t: c.t + c.T, x: o.x, z: o.z, ph: o.ph, place: c.place, why: 'queue' }; n.kept.push(stand); } else stand = c; }
+      else {
+        const o = n.o, x = QX + Math.sin(n.place * 2.1) * .05, z = HEAD - n.place * GAP, pts = [[o.x, o.z]]; if (Math.abs(o.x) > 5.9) pts.push([-5.6, o.z]); pts.push([x, z]);
+        let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const c = clamp(L / 2.7, 1.1, 3.1), T = L > c * GO ? L / c + GO : 2 * Math.sqrt(L * GO / c) || .01;
+        n.kept.push({ kind: 'go', t: s, pts, L, T, c: L > c * GO ? c : c * T / (2 * GO), ph: o.ph, q: o.q, place: n.place, why: 'join' }); stand = { kind: 'stand', t: s + T, x, z, ph: o.ph + L / stride(c) / p.h, place: n.place, why: 'queue' }; n.kept.push(stand);
+      }
+      this.walk(n, Math.max(until, stand.t + 1), p.dir * p.v); return n.kept;
+    });
+  }
+  // continue along the route from wherever this person will be at time t
+  walk(n, t, v, why) {
+    const { p, kept } = n, last = kept.at(-1), o = this.on(p, last, t, {}), d = o.d ?? along(p.route, o.z), r = at(p.route, d, tm2); kept.push({ kind: 'walk', t, d, v0: last.kind === 'walk' ? o.v : 0, v, ox: o.x - r.x, oz: o.z - r.z, ph: o.ph, q: o.q, why });
+  }
+  on(p, g, t, out) {                                       // one stretch, at time t
+    const s = t - g.t; out.why = g.why; out.s = s; out.place = g.place; out.d = undefined; out.q = g.q || 0;                // q: how much of a queuer this is
+    if (g.kind === 'walk') {
+      const q = ramp(s), m = s < 0 ? g.v0 * s : g.v0 * (s - q) + g.v * q, e = 1 - ease(s / 1.6), k = Math.max(Math.abs(g.v), Math.abs(g.v0)); out.d = g.d + m; at(p.route, out.d, out); out.x += g.ox * e; out.z += (g.oz || 0) * e; out.v = g.v0 + (g.v - g.v0) * ease(s / GO); out.ph = g.ph + Math.abs(m) / stride(k) / p.h; out.q *= e; return out;
+    }
+    if (g.kind === 'stand') { out.x = g.x; out.z = g.z; out.v = 0; out.ph = g.ph; out.q = 1; return out; }
+    const q = clamp(s, 0, g.T), a = g.c / GO, D = Math.min(GO, g.T / 2), top = a * D; out.q += (1 - out.q) * ease(s / g.T); let l = q < D ? a * q * q / 2 : q < g.T - D ? a * D * D / 2 + top * (q - D) : g.L - a * (g.T - q) ** 2 / 2; l = clamp(l, 0, g.L); out.ph = g.ph + l / stride(g.c) / p.h; out.v = q < D ? a * q : q > g.T - D ? a * (g.T - q) : top;
+    for (let i = 1; i < g.pts.length; i++) { const [x0, z0] = g.pts[i - 1], [x1, z1] = g.pts[i], w = Math.hypot(x1 - x0, z1 - z0); if (l <= w || i === g.pts.length - 1) { const f = w ? clamp(l / w) : 1; out.x = x0 + (x1 - x0) * f; out.z = z0 + (z1 - z0) * f; break; } l -= w; } return out;
+  }
+  // where a person is; `maybe` counts, if there is one
+  where(p, t, out = {}) {
+    let plan = p.plan; const m = this.maybe; if (m && p.local) { if (!this.seen || this.seen.kind !== m.kind || this.seen.t !== m.t) this.seen = { ...m, plans: this.imagine(m) }; plan = this.seen.plans[this.locals.indexOf(p)]; }
+    let k = plan.length - 1; while (k > 0 && plan[k].t > t) k--; this.on(p, plan[k], t, out); out.open = p.up ? 1 : 0;
+    if (p.local) for (const e of m ? [...this.ideas, m] : this.ideas) if (e.kind === 'dry') { const s = t - e.t - p.lag; if (s > 0) out.open *= 1 - ease(s / .35) * (1 - ease((s - 13 - p.lag * 1.6) / .5)); }
+    return out;
+  }
+  // Making room for whoever they are passing: a sum over neighbours, so it is still a function of time.
+  #push(t, S) {
+    const P = this.people, n = P.length; for (let i = 0; i < n; i++) { const p = P[i], o = this.where(p, t, S[i]); o.a = Math.abs(o.x); o.home = p.home + (Math.abs(QX) - p.home) * o.q; o.free = (1 - o.q) * (1 - ease((o.a - 4.9) / 1.2)) + 1e-4; o.push = 0; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
+      const a = S[i], b = S[j]; if (P[i].side !== P[j].side) continue; const dz = Math.abs(a.z - b.z); if (dz > 2) continue; const gap = Math.abs(a.a - b.a) / .66; if (gap >= 1) continue;
+      const w = .56 * (1 - ease(gap)) * (1 - ease(dz / 2)) * side(a.home - b.home), f = a.free + b.free, m = Math.min(1, f); a.push += w * m * a.free / f; b.push -= w * m * b.free / f;
+    } return S;
+  }
+  // Everybody, at `steps` moments LAG apart, newest first. Nobody dodges at once: the room they make is a mean of the last three.
+  all(t, steps = 1) {
+    const B = this.buf ||= Array.from({ length: 5 }, () => this.people.map(() => ({}))), out = []; for (let k = 0; k < steps + 2; k++) this.#push(t - k * LAG, B[k]);
+    for (let k = 0; k < steps; k++) { const S = B[k]; S.forEach((o, i) => { const g = (o.push + B[k + 1][i].push + B[k + 2][i].push) / 3; o.x = this.people[i].side * Math.min(Math.max(o.a, 5.8), o.a + .5 * Math.tanh(g / .5)); o.y = ground(o.x, o.z); }); out.push(S); } return steps === 1 ? out[0] : out;
   }
 
   pose(t, people, brolly, shadow, red = false) {
-    const o = {}, busy = red && [...this.ideas, ...(this.maybe ? [this.maybe] : [])].some(e => t - e.t > .1 && t - e.t < 17);
-    for (const p of this.people) {
-      const s = this.where(p, t, o), y = Math.abs(s.x) > 3.4 ? .14 : 0, h = p.h, c = Math.cos(s.yaw), n = Math.sin(s.yaw), r = busy && p.local ? 1 : 0;
+    const busy = red && [...this.ideas, ...(this.maybe ? [this.maybe] : [])].some(e => t - e.t > .1 && t - e.t < 17), [S, B] = this.all(t, 2);
+    S.forEach((s, i) => {
+      const p = this.people[i], b = B[i], y = s.y, h = p.h, r = busy && p.local ? 1 : 0, vx = (s.x - b.x) / LAG, vz = (s.z - b.z) / LAG, v = Math.hypot(vx, vz); s.yaw = v > .15 && v < 6 ? Math.atan2(vx, vz) : s.q > .5 ? 0 : p.dir > 0 ? Math.PI : 0; s.amp = clamp(v); s.ph *= Math.PI * 2;
+      const c = Math.cos(s.yaw), n = Math.sin(s.yaw);
       people.put(s.x, y, s.z, s.yaw, s.ph, s.open, h, s.amp, ...p.coat, 1, r, 0, 0, p.bag);
-      // the fist holds the handle; open, the umbrella stands on it, shut, it hangs from it with its point down
       const f = 1 - s.open, a = f * 3.0 + .09, up = Math.cos(a) * .60, fw = Math.sin(a) * .60, lx = .20 * h, lz = (.225 - .183 * f) * h + fw, ly = (1.235 - .129 * f) * h + up, k = .055 * Math.sin(p.i * 3.3) * s.open, sa = Math.sin(a / 2);
       brolly.put(s.x + lx * c + lz * n, y + ly, s.z - lx * n + lz * c, .98, sa * c + k, 0, -sa * n + k, Math.cos(a / 2), ...p.bro, .1 + .9 * s.open, r);
       shadow?.put(s.x, y + .012, s.z, .62);
-    }
+    });
   }
 }
 
