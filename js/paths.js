@@ -31,7 +31,7 @@ export function abreast(side, k, z) {
 // Somebody at x would like to be `by` further from the road: how much of that is there room for? Fades in and out along the pavement and across it, so nobody is stopped short.
 export function room(x, z, by) {
   const a = Math.abs(x), ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-  for (const [z0, z1, p, q] of x < 0 ? LEFT : RIGHT) { const near = 1 - Math.max(z0 + z, -z - z1, 0) / .8; if (near <= 0) continue; const most = by > 0 ? a < p - .12 ? Math.min(by, p - .12 - a) : by * ease((a - q) / .15) : a > q + .12 ? Math.max(by, q + .12 - a) : by * ease((p - a) / .15); by += (most - by) * ease(near * 2); } return by;
+  for (const [z0, z1, p, q] of x < 0 ? LEFT : RIGHT) { const near = 1 - Math.max(z0 + z, -z - z1, 0) / .8; if (near <= 0) continue; const most = by > 0 ? a < p - .12 ? Math.min(by, p - .12 - a) : by * ease((a - q + .3) / .6) : a > q + .12 ? Math.max(by, q + .12 - a) : by * ease((p - a + .3) / .6); by += (most - by) * ease(near * 2); } return by;
 }
 // ends: 'stair' at z, or 'corner' at z; pad is time spent out of sight, in metres
 export function route(side, k, a, b, len = 0) {
