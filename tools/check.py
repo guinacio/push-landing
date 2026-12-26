@@ -111,7 +111,7 @@ def bright(v):
 def wiped(p):
     '''The dry cleaner's window steams up again if you did something new'''
     with Visit(p) as v:
-        v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(9, 3); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0 and v.js("document.querySelectorAll('.map .done').length") == 0, 'everything forgotten'); ok(not v.say(2), 'the other sheets too'); v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(9, 3); ok(v.js('app.stops[9].f') > .8 and not v.js('app.stops[9].clean'), 'steamed up again'); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0, 'and forgotten again')
+        v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(6, 3); v.act('buy'); v.wait(1.5); v.go(9, 3); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0 and v.js("document.querySelectorAll('.map .done').length") == 0, 'everything forgotten'); ok(not v.say(2) and not v.say(6), 'the other sheets too'); ok(v.js('Object.keys(app.stops[6].shown).length') == 0, 'and five gold cats again'); v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(9, 3); ok(v.js('app.stops[9].f') > .8 and not v.js('app.stops[9].clean'), 'steamed up again'); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0, 'and forgotten again')
 @check
 def scream_twice(p):
     """scream, mend, scream: it all breaks again, the thread goes slack, and nobody says there is nothing left"""
