@@ -6,6 +6,8 @@
 :root{
   --night:#0a0709; --paper:#eef1e8; --paper-2:#dfe5da; --rule:#8fc4a6; --print:#1d2320; --blue:#1c3590; --red:#c3152a; --brown:#744319;
   --cell:26px;                      /* one square of manuscript paper. Everything on the sheet is counted in these. */
+  --rows:10;                        /* how many of them the drawing is tall; short screens give these up first */
+  --type:16px; --sq:var(--cell);    /* --sq: a square of the map */
   --w:calc(var(--cell)*15); --step:155vh;
 }
 *{box-sizing:border-box}
@@ -34,26 +36,26 @@ h1,h2,p{margin:0}
   box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 30px 60px -12px rgba(0,0,0,.72),0 6px 14px rgba(0,0,0,.45);
   clip-path:polygon(0 0,34% .25%,67% 0,100% .3%,99.7% 38%,100% 71%,99.8% 100%,61% 99.8%,28% 100%,.2% 99.7%,0 60%,.3% 27%)}
 .js .sheet{display:block}
-.sheet::before{content:"";position:absolute;inset:18px 19px auto;height:calc(var(--cell)*10);pointer-events:none;    /* the squares, where the drawing goes */
+.sheet::before{content:"";position:absolute;inset:18px 19px auto;height:calc(var(--cell)*var(--rows));pointer-events:none;    /* the squares, where the drawing goes */
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M.5 0V26M0 .5H26' stroke='%238fc4a6' stroke-width='1' opacity='.62'/%3E%3C/svg%3E") 0 0/var(--cell) var(--cell);
   border-right:1px solid color-mix(in srgb,var(--rule) 62%,transparent);border-bottom:1px solid color-mix(in srgb,var(--rule) 62%,transparent)}
-#drawing{position:relative;display:block;width:var(--w);height:calc(var(--cell)*10);margin:0;touch-action:pan-y}
+#drawing{position:relative;display:block;width:var(--w);height:calc(var(--cell)*var(--rows));margin:0;touch-action:pan-y}
 .text{position:relative;display:grid;margin-top:var(--cell)}
 .text .words{grid-area:1/1;visibility:hidden;opacity:0;transition:opacity .25s,visibility 0s .25s}
 .text .words.on{visibility:visible;opacity:1;transition:opacity .45s .15s}
-.words h1,.words h2{display:flex;align-items:center;gap:14px;font-weight:600;font-size:33px;line-height:1.05;letter-spacing:-.015em;margin-bottom:12px}
-.verb{flex:none;display:grid;place-items:center;width:calc(var(--cell)*2.5);height:calc(var(--cell)*2.5);font:900 52px/1 Sung,"Songti TC","PMingLiU",serif;color:var(--blue);
+.words h1,.words h2{display:flex;align-items:center;gap:14px;font-weight:600;font-size:calc(var(--type)*2.06);line-height:1.05;letter-spacing:-.015em;margin-bottom:12px}
+.verb{flex:none;display:grid;place-items:center;width:calc(var(--cell)*2.5);height:calc(var(--cell)*2.5);font:900 calc(var(--cell)*2)/1 Sung,"Songti TC","PMingLiU",serif;color:var(--blue);
   border:1px solid var(--rule);outline:1px solid color-mix(in srgb,var(--rule) 50%,transparent);outline-offset:3px;margin:3px}
-.words p{font-size:16px;line-height:var(--cell);text-wrap:pretty}
+.words p{font-size:var(--type);line-height:var(--cell);text-wrap:pretty}
 .words p+p{margin-top:4px}
 .words em{font-style:normal}.red{color:var(--red)}.brown{color:var(--brown)}
-.words .hint,.words .small{font-size:13px;line-height:20px;color:#46524b}
+.words .hint,.words .small{font-size:calc(var(--type)*.81);line-height:calc(var(--cell)*.77);color:#46524b}
 .words .acts{display:flex;flex-wrap:wrap;gap:4px 10px;margin:10px 0 2px -8px}
-.words .say{font:400 28px/26px Pen,PenZh,cursive;color:var(--red);-webkit-text-stroke:.45px var(--red);min-height:26px;margin-top:3px}
+.words .say{font:400 calc(var(--type)*1.75)/var(--cell) Pen,PenZh,cursive;color:var(--red);-webkit-text-stroke:.45px var(--red);min-height:var(--cell);margin-top:3px}
 .words .say:empty{min-height:0}
 
 /* things about to happen are in red and ringed by hand */
-.act{appearance:none;border:0;background:none;padding:9px 15px 10px;margin:0;font-weight:600;font-size:16px;line-height:24px;color:var(--red);cursor:pointer;position:relative;pointer-events:auto;touch-action:manipulation}
+.act{appearance:none;border:0;background:none;padding:9px 15px 10px;margin:0;font-weight:600;font-size:var(--type);line-height:1.5;color:var(--red);cursor:pointer;position:relative;pointer-events:auto;touch-action:manipulation}
 .act svg{position:absolute;inset:-3px -2px -4px;width:calc(100% + 4px);height:calc(100% + 7px);overflow:visible;pointer-events:none}
 .act path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-dasharray:1 1.2;stroke-dashoffset:0}
 .act.quiet{color:var(--blue)}
@@ -65,13 +67,13 @@ h1,h2,p{margin:0}
 
 /* nine squares, one per shop, ticked as you go; then the sound */
 .map{display:flex;margin:14px 0 0;pointer-events:auto}
-.map a{position:relative;width:var(--cell);height:calc(var(--cell) + 6px);display:grid;place-items:center;font:900 16px/1 Sung,serif;color:#49695a;text-decoration:none;border:1px solid var(--rule);border-right-width:0}
+.map a{position:relative;width:var(--sq);height:calc(var(--cell) + 6px);display:grid;place-items:center;font:900 calc(var(--sq)*.62)/1 Sung,serif;color:#49695a;text-decoration:none;border:1px solid var(--rule);border-right-width:0}
 .map a:last-of-type{border-right-width:1px}
 .map a[aria-current]{background:var(--blue);color:var(--paper);border-color:var(--blue)}
 .map a:hover{color:var(--blue)}.map a[aria-current]:hover{color:var(--paper)}
 .map a.done::after{content:"";position:absolute;right:-3px;top:-8px;width:15px;height:15px;background:var(--red);
   clip-path:polygon(8% 55%,20% 48%,38% 74%,88% 6%,97% 12%,41% 95%)}
-.sound{position:absolute;right:19px;bottom:14px;display:flex;align-items:center;height:calc(var(--cell) + 6px);font-size:13px;pointer-events:auto}
+.sound{position:absolute;right:19px;bottom:14px;display:flex;align-items:center;height:calc(var(--cell) + 6px);font-size:calc(var(--type)*.81);pointer-events:auto}
 .sound button{appearance:none;border:0;background:none;padding:6px 8px;line-height:20px;cursor:pointer;position:relative;color:#46524b}
 .sound button[aria-pressed=true]{color:var(--print)}
 .sound svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:0}
@@ -79,7 +81,7 @@ h1,h2,p{margin:0}
 .sound path{fill:none;stroke:var(--red);stroke-width:1.6;stroke-linecap:round;vector-effect:non-scaling-stroke}
 
 /* the film's own music, on request, where the drawing was */
-.player{position:absolute;inset:18px 19px auto;height:calc(var(--cell)*10);background:#0a0709;pointer-events:auto}
+.player{position:absolute;inset:18px 19px auto;height:calc(var(--cell)*var(--rows));background:#0a0709;pointer-events:auto}
 .player iframe{width:100%;height:100%;border:0;display:block}
 .drop .sheet{outline:3px dashed var(--red);outline-offset:-10px}
 
@@ -94,26 +96,56 @@ h1,h2,p{margin:0}
 .words[data-far="1"] .a,.words[data-far="2"] .a{display:none}.words[data-far="1"] .b{display:block}.words[data-far="2"] .c{display:block}
 
 
-/* ---------- phone: the sheet is held at the bottom, the street is above it ---------- */
-@media (max-width:860px),(max-aspect-ratio:1/1){
-  :root{--cell:22px;--w:min(calc(100vw - 44px),calc(var(--cell)*22));--step:140vh}
-  .sheet{right:auto;left:50%;top:auto;bottom:0;width:calc(var(--w) + 32px);padding:12px 16px calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.4deg);transform-origin:50% 100%;height:min(452px,54vh);height:min(452px,54svh);display:flex!important;flex-direction:column;
+/* ---------- upright screens: the sheet is held at the bottom, the street is above it ---------- */
+@media (max-aspect-ratio:1/1){
+  :root{--cell:22px;--rows:7;--type:14.5px;--w:min(calc(100vw - 44px),calc(var(--cell)*22));--step:140vh;--sheet:min(470px,56vh);--sq:min(22px,calc((100vw - 184px)/9))}
+  @supports (height:1svh){:root{--sheet:min(470px,56svh)}}
+  .sheet{right:auto;left:50%;top:auto;bottom:0;width:calc(var(--w) + 32px);padding:12px 16px calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.4deg);transform-origin:50% 100%;height:var(--sheet);display:flex!important;flex-direction:column;
     clip-path:polygon(0 .4%,34% 0,67% .5%,100% 0,100% 100%,0 100%)}
-  .sheet::before,.player{inset:12px 16px auto;height:calc(var(--cell)*7)}
-  #drawing{width:var(--w);height:calc(var(--cell)*7);flex:none}
+  .sheet::before,.player{inset:12px 16px auto}
+  #drawing{flex:none}
   .text{margin-top:9px;flex:1;min-height:0}
   .words h1,.words h2{font-size:24px;gap:10px;margin-bottom:5px}
   .verb{width:38px;height:38px;font-size:31px;outline:0;margin:0}
-  .words p{font-size:14.5px;line-height:21px}
+  .words p{line-height:1.45}
   .words .hint,.words .small{font-size:12px;line-height:17px}
   .words .acts{margin:4px 0 0 -8px;gap:0 6px}
   .act{padding:8px 12px 9px;font-size:15px}
-  .words .say{font-size:24px;line-height:22px}
+  .words .say{font-size:24px;line-height:21px;margin-top:2px}
   .words[data-stop=credits] h2{font-size:20px;margin-bottom:2px}.words[data-stop=credits] p{font-size:13.5px;line-height:18.5px}.words[data-stop=credits] .small{font-size:11.5px;line-height:15px}.words[data-stop=credits] .act{font-size:14px;padding:6px 10px 7px}
-  .map{margin-top:6px}.map a{width:22px;height:30px;font-size:14px}
-  .sound{right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:30px}.sound button{padding:5px 7px}
+  .map{margin-top:6px}.map a{height:30px;font-size:14px}
+  .sound{right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:30px}.sound button{padding:5px 6px}
 }
-@media (min-width:861px) and (max-height:760px){:root{--cell:24px}.words p{font-size:15px}}
+@media (max-aspect-ratio:1/1) and (max-width:380px){.sound button{padding:5px 4px;font-size:12px}.map a{font-size:12.5px}}
+@media (max-aspect-ratio:1/1) and (max-height:790px){
+  :root{--rows:5;--type:13.5px;--sheet:64vh} @supports (height:1svh){:root{--sheet:64svh}}
+  .words h1,.words h2{font-size:21px;margin-bottom:3px}.verb{width:32px;height:32px;font-size:26px}
+  .words p{line-height:1.38}.act{font-size:14px;padding:6px 10px 8px;line-height:21px}.words .say{font-size:22px;line-height:19px}
+  .words[data-stop=credits] p{font-size:13px;line-height:17px}.words[data-stop=credits] .small{font-size:11px;line-height:14px}
+}
+@media (max-aspect-ratio:1/1) and (max-height:700px){:root{--rows:4}}
+@media (max-aspect-ratio:1/1) and (max-height:620px){:root{--rows:2;--type:12.5px;--sheet:68vh}.words .hint{display:none}.act{font-size:13px;padding:4px 8px 6px}.words .say{font-size:20px;line-height:17px}}
+
+/* ---------- big screens get a bigger sheet ---------- */
+@media (min-width:1500px) and (min-height:880px){:root{--cell:29px;--type:17.8px}}
+@media (min-width:2100px) and (min-height:1200px){:root{--cell:36px;--type:22px}}
+
+/* ---------- wide but short: laptops with a toolbar, phones on their side ---------- */
+@media (min-aspect-ratio:1/1) and (max-height:770px){:root{--cell:24px;--rows:9;--type:15px}.sound button{padding:6px}}
+@media (min-aspect-ratio:1/1) and (max-height:710px){:root{--cell:23px;--rows:7}.verb{font-size:46px}.sound button{padding:6px 5px}}
+@media (min-aspect-ratio:1/1) and (max-height:675px){:root{--rows:6}}
+@media (min-aspect-ratio:1/1) and (max-height:630px){:root{--cell:22px;--rows:5;--type:14.5px}.verb{width:44px;height:44px;font-size:36px}.words h1,.words h2{font-size:28px;margin-bottom:6px}.text{margin-top:14px}.words .acts{margin-top:4px}}
+@media (min-aspect-ratio:1/1) and (max-height:590px){:root{--rows:4}}
+@media (min-aspect-ratio:1/1) and (max-height:540px){
+  :root{--cell:20px;--rows:6;--type:13px;--sq:18px;--w:320px}
+  .sheet{padding:10px 14px 8px;right:max(12px,env(safe-area-inset-right));transform:translateY(-50%) rotate(.4deg)}.sheet::before,.player{inset:10px 14px auto}
+  .text{margin-top:6px}.words p{line-height:1.32}.words p+p{margin-top:2px}.words h1,.words h2{font-size:19px;gap:8px;margin-bottom:3px}.verb{width:28px;height:28px;font-size:23px;outline:0;margin:0}
+  .words .hint,.words .small{font-size:11px;line-height:14px}.words .acts{margin:2px 0 0 -6px;gap:0 4px}.act{font-size:13px;padding:4px 9px 6px;line-height:19px}.words .say{font-size:20px;line-height:17px;margin-top:1px;min-height:17px}
+  .words[data-stop=credits] p{font-size:12px;line-height:15px}.words[data-stop=credits] .small{font-size:10.5px;line-height:12.5px}
+  .map{margin-top:5px}.map a{height:26px;font-size:12px}.sound{right:12px;bottom:8px;height:26px;font-size:12px}.sound button{padding:4px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:380px){:root{--rows:5}}
+@media (min-aspect-ratio:1/1) and (max-height:345px){:root{--rows:3}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
 
 /* ---------- the picture edition: no WebGL ---------- */

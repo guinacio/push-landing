@@ -54,7 +54,7 @@ export class Walk {
     // field of view belongs to the free part of the screen; the rest of the picture carries on underneath the sheet
     const fov = A.f + (B.f - A.f) * f; let v = Math.tan(fov / 2 / D); const W = this.W, H = this.H;
     if (free) { const [x0, y0, x1, y1] = free, fw = x1 - x0, fh = y1 - y0, asp = fw / fh; if (asp < 1.05) v *= Math.min(1.42, 1.05 / asp); this.v = v; this.vAsp = asp; cam.fov = 2 * Math.atan(v * H / fh) * D; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (x0 + x1) / 2, H / 2 - (y0 + y1) / 2, W, H); }
-    else { cam.fov = 2 * Math.atan((this.v || v) * Math.max(1, Math.min(1.25, (this.vAsp || aspect) / aspect)) * .94) * D; cam.aspect = aspect; }
+    else { cam.fov = 2 * Math.atan((this.v || v) * Math.max(clamp(1 - (aspect - 1.9) * .32, .66), Math.min(1.25, (this.vAsp || aspect) / aspect)) * .94) * D; cam.aspect = aspect; }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return cam;
   }
 }

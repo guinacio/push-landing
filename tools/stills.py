@@ -15,10 +15,10 @@ with sync_playwright() as p:
         for k in range(12):
             pg.evaluate(STAND, k); pg.wait_for_timeout(1500 if k else 300)
             if k == 0:        # the poster is the glass before anybody has written on it; the live door starts from there
-                css = pg.add_style_tag(content=".sheet{visibility:hidden}"); pg.evaluate("app.door.steam.clear(), app.door.later = null"); pg.wait_for_timeout(250); save(pg.screenshot(), f"door{tag}", 1440 if not tag else 780, 74); css.evaluate("e => e.remove()")
+                css = pg.add_style_tag(content=".sheet{opacity:0!important}"); pg.evaluate("app.door.steam.clear(), app.door.later = null"); pg.wait_for_timeout(250); save(pg.screenshot(), f"door{tag}", 1440 if not tag else 780, 74); css.evaluate("e => e.remove()")
                 pg.evaluate("app.door.write(), app.door.steam.finish()"); pg.wait_for_timeout(1500)
             if not tag:       # the drawing, on white: the page multiplies it onto the paper
                 d = pg.evaluate("document.getElementById('drawing').toDataURL('image/png')").split(",", 1)[1]; im = Image.open(io.BytesIO(base64.b64decode(d))); im = im.convert("RGBA"); im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB").resize((780, round(im.height * 780 / im.width)), Image.LANCZOS); f = f"{OUT}/ink-{k}.webp"; im.save(f, quality=34, method=6); print("ink", k, os.path.getsize(f) // 1024, "KB")
-            pg.add_style_tag(content=".sheet{visibility:hidden}"); pg.wait_for_timeout(120); save(pg.screenshot(), f"see-{k}{tag}", 1440 if not tag else 780, 74 if k == 0 else 66)
+            pg.add_style_tag(content=".sheet{opacity:0!important}"); pg.wait_for_timeout(120); save(pg.screenshot(), f"see-{k}{tag}", 1440 if not tag else 780, 74 if k == 0 else 66)
         c.close()
     b.close()

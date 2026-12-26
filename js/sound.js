@@ -54,7 +54,7 @@ class Fade {
 // Two low-passes in a row: a pane of glass, a layer of cloth, two hands over the ears.
 class Muffle {
   constructor(ctx) {
-    this.a = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 20000, Q: .5 }); this.b = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 20000, Q: .6 });
+    const top = Math.min(20000, ctx.sampleRate * .45); this.a = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .5 }); this.b = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .6 });
     this.gain = new GainNode(ctx); this.a.connect(this.b).connect(this.gain); this.in = this.a; this.out = this.gain;
   }
   set(f, g, t, at) { f = Math.min(f, this.a.context.sampleRate * .45); glide(this.a.frequency, f, t, at); glide(this.b.frequency, f, t, at); glide(this.gain.gain, g, t, at); }
