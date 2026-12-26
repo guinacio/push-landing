@@ -143,6 +143,11 @@ def slow_wire(p):
         ok('visible' not in seen and v.js("document.querySelectorAll('#text .words').length") == 12, 'no words anywhere but on the sheet')
     b = p.chromium.launch(channel='msedge'); g = b.new_page(); g.route('**/js/sheet.js', lambda r: r.abort()); g.goto(BASE + '/'); g.wait_for_timeout(1200); ok(g.is_visible('#watchers .words') and not g.is_visible('#sheet'), 'one long sheet of words'); b.close()
 @check
+def bad_start(p):
+    '''A street that fails in its first frame is not left half alive: the pictures stay, and stay alone'''
+    with Visit(p, wait=None, quiet=('broken on purpose',), init="WebGL2RenderingContext.prototype.drawElementsInstanced = function () { throw new Error('broken on purpose'); }") as v:
+        v.pg.wait_for_function("document.documentElement.classList.contains('flat')", timeout=30000); v.wait(3); ok(not v.js("document.documentElement.classList.contains('live')"), 'pictures only'); v.pg.click('#push'); v.wait(3.5); ok(v.js('app.here') == 1, 'and Push walks')
+@check
 def keyboard(p):
     '''From the door to a shop and its button without a mouse'''
     with Visit(p) as v:

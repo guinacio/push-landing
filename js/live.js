@@ -43,7 +43,7 @@ export async function boot(app, gl, ready) {
 
   // ---------------------------------------------------------------- every frame
   let meter = new Meter(gl), last = performance.now(), here = -1, slow = 16, n60 = 0, t60 = 0, asked = 0, first = null, capped = false, lost = false, seen = -1, redrawn = -1, drawnAt = 0, frames = 0; app.stats = { fps: 0, ms: 0, scale: 1 };
-  function loop() { requestAnimationFrame(loop); if (document.hidden || lost) { last = performance.now(); return; } const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); const ms = now - last; last = now; slow += (Math.min(60, ms) - slow) * .05; if (ms < 120) { n60++; t60 += ms; } if (stale) size(); if (app.painted) meter.begin(); frame(dt, now); if (app.painted) roomy(meter.end()); }
+  function loop() { if (app.pictures.only) return; requestAnimationFrame(loop); if (document.hidden || lost) { last = performance.now(); return; } const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); const ms = now - last; last = now; slow += (Math.min(60, ms) - slow) * .05; if (ms < 120) { n60++; t60 += ms; } if (stale) size(); if (app.painted) meter.begin(); frame(dt, now); if (app.painted) roomy(meter.end()); }
   // A strong card is given a sharper street and a better mirror, a weak one fewer pixels, and the pixels back when it has room again.
   function roomy(ms) {
     if (!ms) return; app.stats.gpu = ms; n60 = t60 = 0;

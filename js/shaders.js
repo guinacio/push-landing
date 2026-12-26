@@ -241,9 +241,6 @@ const LAND = /* glsl */`void land(vec3 p, bool there){ float T = .30 + .45 * iR.
 `;
 export const wetVert = DROP + /* glsl */`in vec3 position; in vec4 iR, iP, iQ, iC, iF; ${LAND}
 void main(){ vec3 l = position * iP.w; l.xz *= iC.w; l.y -= (1. - iC.w) * length(position.xz) * .9; land(rot(iQ, l) + iP.xyz, iC.w > .5 && iF.z < .5); }`;
-export const wetHeadVert = DROP + /* glsl */`in vec3 position; in vec4 iR, iP, iQ, iC, iF; ${LAND}
-void main(){ vec3 p = position * iQ.z; float c = cos(iP.w), s = sin(iP.w); land(vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iP.xyz, iQ.y < .3 && iF.z < .5); }`;
-
 // glow: a soft card behind each sign, because wet air is never clear
 export const haloVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; in vec4 iA; in vec4 iK; out vec2 q; out vec3 c;
 void main(){ q = position.xy * 2.; float s = max(uSign[int(iK.w)], 0.); c = iK.rgb * s; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
