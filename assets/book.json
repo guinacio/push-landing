@@ -15,6 +15,7 @@
   "back": "Page before",
   "forward": "Next page",
   "close": "Put it back",
+  "told": "What you write is sent to Claude, an AI model, to be drawn. This site keeps none of it; the pages stay in your browser.",
   "waiting": "The pencil is thinking.",
   "drawing": "Drawing.",
   "done": "One way it could go.",

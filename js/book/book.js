@@ -15,7 +15,7 @@ export class Book {
     this.title = el('p', { className: 'aside' }); const hand = el('canvas', { className: 'asked' }); hand.setAttribute('aria-hidden', 'true'); this.words = new Words(hand); this.note = el('p', { className: 'told' }); this.note.setAttribute('role', 'status'); this.help = el('p', { className: 'help' });
     this.text = el('textarea', { rows: 2, maxLength: 400, id: 'book-ask', required: true }); this.label = el('label', { htmlFor: 'book-ask', textContent: c.ask });
     this.go = b('go', c.go, null, 'submit'); this.change = b('change', c.next, () => this.#answer(true)); this.prev = b('turn', c.back, () => this.turn(-1)); this.next = b('turn', c.forward, () => this.turn(1));
-    this.form = el('form', { onsubmit: e => { e.preventDefault(); this.draw(); } }, this.label, this.text, this.go);
+    this.form = el('form', { onsubmit: e => { e.preventDefault(); this.draw(); } }, this.label, this.text, this.go, el('p', { className: 'small', textContent: c.told }));
     this.box = el('dialog', { className: 'book' }, el('div', { className: 'page' }, this.canvas), el('div', { className: 'side' }, this.title, hand, this.note, this.help, this.form, el('p', { className: 'turns' }, this.prev, this.next, this.change), b('shut', c.close, () => this.box.close())));
     this.box.setAttribute('aria-label', data.name); this.box.style.setProperty('--cover', data.cover.colour); this.box.addEventListener('close', () => { this.stop?.abort(); this.leaf.stop(); this.words.stop(); this.#settled(); this.closed?.(); });
     addEventListener('resize', () => { if (this.box.open && !this.busy) this.show(this.i); }); document.body.append(this.box);
