@@ -149,6 +149,16 @@ def broken_wire(p):
     '''If the 3D code cannot be had, the pictures stay'''
     b = p.chromium.launch(channel='msedge'); c = b.new_context(viewport={'width': 1280, 'height': 800}); g = c.new_page(); g.route('**/vendor/three.js', lambda r: r.abort()); g.goto(BASE + '/?debug'); g.wait_for_timeout(5000); ok(g.evaluate("document.documentElement.classList.contains('flat') && document.getElementById('poster').naturalWidth > 0"), 'pictures'); g.click('#push'); g.wait_for_timeout(3500); ok(g.evaluate('app.here') == 1, 'and Push still walks'); b.close()
 @check
+def dropped_wire(p):
+    '''One lost request, whichever it is, costs a moment and not the street'''
+    for path, need in [('css/page.css', "getComputedStyle(document.getElementById('street')).position === 'fixed'"), ('vendor/three.js', 'true'), ('js/people.js', 'true'), ('assets/street.bin', 'true'), ('assets/tex/lm_on.webp', 'true'), ('assets/tex/fascia1.webp', 'true'), ('vendor/rapier.wasm.gz', 'true'), ('assets/audio/dooropen.mp3', 'true')]:
+        b = p.chromium.launch(channel='msedge', args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu']); c = b.new_context(viewport={'width': 1280, 'height': 800}); g = c.new_page(); lost = []
+        g.route('**/' + path + '*', lambda r: (lost.append(1), r.abort('connectionrefused')) if not lost else r.continue_()); said = []; g.on('console', lambda m: m.type == 'warning' and said.append(m.text[:120]))
+        g.goto(BASE + '/?debug')
+        try: g.wait_for_function(f"({LIVE}) && ({need})", timeout=20000); g.wait_for_timeout(1200); fine = len(lost) and not g.evaluate("document.documentElement.classList.contains('flat')") and g.evaluate("(() => { const a = app.sheet.el.getBoundingClientRect(); return a.width < 500 && a.right <= innerWidth && app.walk.H === innerHeight })()")
+        except Exception as e: fine = False
+        ok(fine, f'{path}  {said[:2] if not fine else ""}'); b.close()
+@check
 def slow_wire(p):
     '''On a slow line no loose words are shown on the door, and if the script never comes the words are readable without it'''
     with Visit(p, slow=1.2, wait=None) as v:

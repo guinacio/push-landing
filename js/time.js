@@ -1,13 +1,14 @@
 // Two copies of the same street. `now` is where you are; `ahead` is the same world stepped 240 ticks further.
 // The physics is deterministic, so the drawing made from `ahead` comes true to the millimetre unless you interfere.
 import { init, World, RigidBodyDesc, ColliderDesc } from 'rapier';
+import { get } from './get.js';
 
 export const DT = 1 / 60, LEAD = 4, AHEAD = LEAD / DT;
 const TOP = 9;                                // no push makes anything faster than this, in m/s, however often it is pushed
 const F = 7;                                  // floats per body: position, quaternion
 
 export async function loadPhysics(url) {
-  const res = await fetch(url); if (!res.ok) throw new Error('physics ' + res.status);
+  const res = await get(url);
   globalThis.__rapierWasm = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   await init(); delete globalThis.__rapierWasm;
 }

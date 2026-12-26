@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as S from './shaders.js';
 import { loadPack, geometry, alongZ } from './pack.js';
+import { get } from './get.js';
 import { Rain } from './rain.js';
 
 const LAYERS = ['white', 'mosaic', 'concrete', 'pavers', 'asphalt', 'shutter', 'windows', 'bills', 'fascia1', 'fascia2', 'pier', 'misc',
@@ -26,7 +27,7 @@ export class Pool {                          // instanced copies of one packed m
   end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; for (const n of ['iP', 'iQ', 'iC', 'iF']) this.g.attributes[n].needsUpdate = true; }
 }
 
-const bitmap = async (url, flip = true) => createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: flip ? 'flipY' : 'none', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const bitmap = async (url, flip = true) => createImageBitmap(await (await get(url)).blob(), { imageOrientation: flip ? 'flipY' : 'none', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 const raw = (vertexShader, fragmentShader, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms: { ...U, ...(o.uniforms || {}) }, ...Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'uniforms')) });
 
 export class Street {
@@ -39,7 +40,7 @@ export class Street {
 
   async load(onBytes) {
     const A = 'assets/';
-    const [pack, props, meta] = await Promise.all([loadPack(A + 'street.bin', onBytes), loadPack(A + 'props.bin', onBytes), fetch(A + 'street.json').then(r => r.json())]);
+    const [pack, props, meta] = await Promise.all([loadPack(A + 'street.bin', onBytes), loadPack(A + 'props.bin', onBytes), get(A + 'street.json').then(r => r.json())]);
     this.meta = meta; this.packs = props;
     await this.#light(A + 'tex/');
     this.#texArray(A + 'tex/' + (this.q.small ? 's-' : ''), this.q.small ? 512 : 1024, onBytes);
@@ -92,7 +93,7 @@ export class Street {
     const next = async () => {
       const n = queue.shift(); if (!n) return;
       try {
-        const r = await fetch(dir + n + '.webp'), b = await r.blob(); onBytes?.(b.size); const im = await createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+        const r = await get(dir + n + '.webp'), b = await r.blob(); onBytes?.(b.size); const im = await createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
         bind(); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
         gl.texSubImage3D(P, 0, 0, 0, LAYERS.indexOf(n), size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); dirty = true; this.r.resetState();
       } catch (e) { console.warn('picture', n, e.message); }

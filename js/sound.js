@@ -9,6 +9,7 @@
 // Loop files are periodic and longer than one period, so they close whatever an mp3 decoder adds in front; the score also
 // carries a pip that is never played and says where bar 1 is. Both are made, and explained, in tools/audio/master.py.
 
+import { get } from './get.js';
 const BEAT = 60 / 78, BAR = 4 * BEAT, HEAD = .1, PIP = .03, PRE = .4;
 
 // bars per loop; null = played once
@@ -131,7 +132,7 @@ export class Sound {
 
   // ---------------------------------------------------------------- loading
   #fetch(name) {
-    if (!this.#bytes.has(name)) this.#bytes.set(name, fetch(this.#base + name + '.mp3').then(r => { if (!r.ok) throw new Error(r.status + ' ' + name); return r.arrayBuffer(); })
+    if (!this.#bytes.has(name)) this.#bytes.set(name, get(this.#base + name + '.mp3').then(r => r.arrayBuffer())
       .catch(e => { this.#warn(e); setTimeout(() => { this.#bytes.delete(name); this.#jobs.delete(name); }, 15000); return null; }));   // may be asked again later
     return this.#bytes.get(name);
   }

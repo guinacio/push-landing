@@ -1,5 +1,6 @@
 // Reads the packed geometry written by tools/blender/kit.py: planar, delta coded, gzipped.
 import * as THREE from 'three';
+import { get } from './get.js';
 
 export async function gunzip(res) {
   if (!res.ok) throw new Error(res.status + ' ' + res.url);
@@ -13,7 +14,7 @@ function unplane(src, n, k) {                       // undo the transpose and th
 }
 
 export async function loadPack(url, onBytes) {
-  let res = await fetch(url);
+  let res = await get(url);
   if (onBytes && res.body) {
     const [a, b] = res.body.tee();
     (async () => { const r = a.getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; onBytes(value.length); } })();

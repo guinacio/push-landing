@@ -5,6 +5,7 @@ import { Sheet } from './sheet.js';
 import { Deck } from './deck.js';
 import { Scroll } from './scroll.js';
 import { Pictures } from './pictures.js';
+import { again } from './get.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement, ask = new URLSearchParams(location.search);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches, sections = IDS.map($), sheet = new Sheet(IDS);
@@ -43,7 +44,7 @@ requestAnimationFrame(() => setTimeout(async () => {
   if (ask.has('pictures')) return pictures.stay('asked for');
   try {
     const gl = $('view').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); if (!gl) throw new Error('no WebGL 2');
-    for (const f of ['../vendor/three.js', '../vendor/rapier.js', 'street', 'shaders', 'pack', 'post', 'ink', 'time', 'walk', 'lights', 'cast', 'crowd', 'door', 'steam', 'glass', 'rain', 'meter']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f.endsWith('.js') ? `js/${f}` : `js/${f}.js`; document.head.append(l); }
-    await (await import('./live.js')).boot(app, gl, () => pictures.leave());
+    for (const f of ['../vendor/three.js', '../vendor/rapier.js', 'street', 'shaders', 'pack', 'post', 'ink', 'time', 'walk', 'lights', 'cast', 'crowd', 'people', 'paths', 'wardrobe', 'door', 'steam', 'glass', 'rain', 'meter']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f.endsWith('.js') ? `js/${f}` : `js/${f}.js`; document.head.append(l); }
+    await (await again(() => import('./live.js'), 1)).boot(app, gl, () => pictures.leave());
   } catch (e) { console.warn(e.message); pictures.stay(e.message); }
 }));
