@@ -112,17 +112,21 @@ Behind the watch shop: say what you are turning over, and a pencil draws one way
 page answers the old one: something comes back, something on the old page is crossed out. Pages stay in the visitor's browser.
 
 ```
-assets/book.json      whose book it is: name, cover, every word of the interface, the first pages. Ships neutral.
+assets/book.json      whose book it is: name, cover, every word of the interface, where to find help, the first pages. Ships neutral.
 js/book/hand.js       the stroke language, version 1. A copy of sketch-service/contract/hand.js: change it there, copy it here
 js/book/letters.js    our own single-stroke alphabet      js/book/pencil.js   mark -> pulls of a hand -> wax on the paper's tooth
 js/book/leaf.js       one page, at once or as it arrives  js/book/words.js    your question, written out while you wait
-js/book/ask.js        the call to the service             js/book/book.js     the notebook itself
+js/book/ask.js        the call to the service             js/book/pages.js    your pages, in this browser
+js/book/book.js       the notebook itself
 ```
 
 - **It knows nothing of the street** and the street nothing of it: `main.js` opens it, so it works in the picture edition too.
 - **Nothing from the model is trusted.** The service reads each line and writes it again, the page reads it again, and only
   strokes and words in our own alphabet can come out. No markup exists in the language.
 - **The drawing style is not in this repo.** It is in the service, in the site's file, because anything here can be read by any visitor.
+- **Turning a page and drawing it again are two things.** `show(i)` turns; `fit()` only redraws, so a window that changes size
+  never changes what you were answering or what you were told.
+- **Help is beside every "not now"**, not only beside the answers the service recognises as a crisis: it can miss one.
 - Without the service, or past its budget, the old pages are all still there and the notebook says so.
 
 ## Sound map
