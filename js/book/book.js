@@ -8,7 +8,7 @@ import { Words } from './words.js';
 import { read, add } from './pages.js';
 
 const el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
-const altOf = marks => marks.find(m => m.k === 'alt')?.text || '', secure = l => Array.isArray(l) ? l.filter(x => /^https:\/\//.test(x?.url)) : [];
+const altOf = marks => marks.find(m => m.k === 'alt')?.text || '';
 
 export class Book {
   constructor(data, { still = false } = {}) {
@@ -38,8 +38,7 @@ export class Book {
   }
   #hand(slow) { this.title.textContent = this.asked; const wide = this.side.clientHeight > 0 && this.side.offsetTop < this.canvas.offsetHeight / 2; this.title.classList.toggle('aside', this.words.write(this.asked, slow, wide ? Math.max(80, this.side.clientHeight * .4) : 170)); }      // what this hand cannot write is printed
   #say(t, links = []) { this.note.textContent = t; this.help.replaceChildren(...links.map(l => el('a', { href: l.url, textContent: l.name, target: '_blank', rel: 'noopener' }))); }
-  /** Beside every "not now" and "not this": somebody the service did not understand should not be left with only that. */
-  #sorry(e) { const c = this.data.copy, h = this.data.help; this.#say(`${c.errors[e] || c.errors.lost} ${h?.text || ''}`.trim(), secure(h?.links)); }
+  #sorry(e) { const c = this.data.copy; this.#say(c.errors[e] || c.errors.lost); }
   /** Brings what was said to where you are looking: on a small phone it is under the drawing. */
   #heed() { if (this.box.open) for (const e of [this.help, this.note]) e.scrollIntoView({ block: 'nearest' }); }
   #answer(on) { this.answers = on ? this.pages[this.i] : null; this.label.textContent = on ? this.data.copy.again : this.data.copy.ask; if (on) this.text.focus(); }

@@ -56,6 +56,6 @@ with sync_playwright() as p:
     third = [nd(['alt: a', '# sign', 'write black 3 40 300 300: NO', '# sun', 'dot yellow 5: 600 200, 630 230']), nd(['alt: b', 'strike sun', 'again sign 100 0 50']), nd(['alt: c', 'again sign 0 200 100'])]; g = visit(lambda n: third[n - 1], store=json.dumps([{'id': 'z', 'ask': 'q' * 900, 'lines': ['alt: z', '# door', 'black 4: 50 50, 90 90']}])); g.locator('.change').click(); draw(g, 'first'); g.locator('.change').click(); draw(g, 'second'); g.locator('.change').click(); draw(g, 'third')
     ok(len(g.sent[0]['before']['ask']) == 400, 'an old question is cut to what the service takes'); at = {t['name']: t['at'] for t in g.sent[1]['before']['things']}; ok(set(at) == {'sign', 'sun'} and at['sign'][2] - at['sign'][0] > 15 and at['sun'] == [600, 200, 630, 230], f'words and dots have a place too {at}')
     ok([t['name'] for t in g.sent[2]['before']['things']] == ['sign'], 'and a thing that came back can come back again'); ok(not g.errs, f'no errors {g.errs}')
-    g = visit(js({'error': 'closed'}, 503)); draw(g, 'anything at all'); ok([a.get_attribute('href') for a in g.locator('.help a').all()] == ['https://findahelpline.com', 'https://cvv.org.br'], 'somebody to talk to beside every "not now"')
+    g = visit(js({'error': 'closed'}, 503)); draw(g, 'anything at all'); ok(g.locator('.help a').count() == 0, 'an outage or a limit offers no help lines')
     b.close()
 print('\npictures in', SHOTS); print('all well' if not bad else f'\n{bad} failed'); sys.exit(bool(bad))

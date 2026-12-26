@@ -112,7 +112,7 @@ Behind the watch shop: say what you are turning over, and a pencil draws one way
 page answers the old one: something comes back, something on the old page is crossed out. Pages stay in the visitor's browser.
 
 ```
-assets/book.json      whose book it is: name, cover, every word of the interface, where to find help, the first pages. Ships neutral.
+assets/book.json      whose book it is: name, cover, every word of the interface, the first pages. Ships neutral.
 js/book/hand.js       the stroke language, version 1. A copy of sketch-service/contract/hand.js: change it there, copy it here
 js/book/letters.js    our own single-stroke alphabet      js/book/pencil.js   mark -> pulls of a hand -> wax on the paper's tooth
 js/book/leaf.js       one page, at once or as it arrives  js/book/words.js    your question, written out while you wait
