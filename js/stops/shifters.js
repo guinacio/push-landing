@@ -69,7 +69,7 @@ export default {
   },
   pose(t, paper, o) {
     app.street.pools.$till.put(...TILL.slice(0, 3), 1, 0, Math.sin(TILL[3] / 2), 0, Math.cos(TILL[3] / 2), 0, 0, 0, 1);
-    if ((o.past && o.k !== undefined) || Math.abs((paper ? app.walk.bound : app.walk.k) - 6) > 3) return;
+    if ((o.past && o.k !== undefined) || Math.abs((paper ? app.walk.bound : app.walk.k) - 6) > .95) return;      // from the shops either side you are looking the other way
     for (const p of this.layout(t)) {
       const sh = this.shown[p.id], bk = this.back[p.id], u = sh !== undefined ? app.still ? 1 : clamp((t - sh) / T) : bk !== undefined && !app.still ? 1 - clamp((t - bk) / .5) : 0, i = p.id, hot = !paper && this.hot === i, g = i === REAL ? t - this.glad : 9, joy = !app.still && g < 1.6 ? 1 - g / 1.6 : 0;
       app.cast.shadow.put(p.x, Y + .003, p.z, .60); if (!paper) this.row[i].set(p.x, Y, p.z, 1 - u);
