@@ -144,6 +144,6 @@
 </aside>
 
 <noscript><p class="noscript">The street itself needs JavaScript. The words don’t.</p></noscript>
-<script type="module" src="js/main.js" onerror="document.documentElement.classList.remove('js')"></script>
+<script type="module" src="js/main.js" onerror="setTimeout(() => { const s = document.createElement('script'); s.type = 'module'; s.src = 'js/main.js?again'; s.onerror = () => document.documentElement.classList.remove('js'); document.body.append(s) }, 600)"></script>
 </body>
 </html>

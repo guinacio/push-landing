@@ -151,7 +151,7 @@ def broken_wire(p):
 @check
 def dropped_wire(p):
     '''One lost request, whichever it is, costs a moment and not the street'''
-    for path, need in [('css/page.css', "getComputedStyle(document.getElementById('street')).position === 'fixed'"), ('vendor/three.js', 'true'), ('js/people.js', 'true'), ('assets/street.bin', 'true'), ('assets/tex/lm_on.webp', 'true'), ('assets/tex/fascia1.webp', 'true'), ('vendor/rapier.wasm.gz', 'true'), ('assets/audio/dooropen.mp3', 'true')]:
+    for path, need in [('css/page.css', "getComputedStyle(document.getElementById('street')).position === 'fixed'"), ('js/main.js', 'true'), ('js/sheet.js', 'true'), ('vendor/three.js', 'true'), ('js/people.js', 'true'), ('assets/street.bin', 'true'), ('assets/tex/lm_on.webp', 'true'), ('assets/tex/fascia1.webp', 'true'), ('vendor/rapier.wasm.gz', 'true'), ('assets/audio/dooropen.mp3', 'true')]:
         b = p.chromium.launch(channel='msedge', args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--force_high_performance_gpu']); c = b.new_context(viewport={'width': 1280, 'height': 800}); g = c.new_page(); lost = []
         g.route('**/' + path + '*', lambda r: (lost.append(1), r.abort('connectionrefused')) if not lost else r.continue_()); said = []; g.on('console', lambda m: m.type == 'warning' and said.append(m.text[:120]))
         g.goto(BASE + '/?debug')
@@ -165,7 +165,7 @@ def slow_wire(p):
         seen = []
         for i in range(30): v.wait(.15); seen.append(v.js("(() => { const w = document.querySelector('main .words'); return w ? getComputedStyle(w).visibility : 'placed' })()"))
         ok('visible' not in seen and v.js("document.querySelectorAll('#text .words').length") == 12, 'no words anywhere but on the sheet')
-    b = p.chromium.launch(channel='msedge'); g = b.new_page(); g.route('**/js/sheet.js', lambda r: r.abort()); g.goto(BASE + '/'); g.wait_for_timeout(1200); ok(g.is_visible('#watchers .words') and not g.is_visible('#sheet'), 'one long sheet of words'); b.close()
+    b = p.chromium.launch(channel='msedge'); g = b.new_page(); g.route('**/js/sheet.js', lambda r: r.abort()); g.goto(BASE + '/'); g.wait_for_timeout(2600); ok(g.is_visible('#watchers .words') and not g.is_visible('#sheet'), 'one long sheet of words'); b.close()
 @check
 def bad_start(p):
     '''A street that fails in its first frame is not left half alive: the pictures stay, and stay alone'''
