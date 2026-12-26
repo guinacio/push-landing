@@ -1,5 +1,6 @@
 // Where a pavement can be walked. Every route begins and ends out of sight: up a lit staircase or round a corner.
 // A route is a table of points .2 m apart, so "how far along" is the only thing a walker has to know.
+export const stride = v => Math.min(2.2, Math.max(.72, .62 + .52 * Math.abs(v)));        // metres covered in two steps, by somebody 1.70 tall
 const STEP = .2, BODY = .30, WALL = 6.2;
 export const HOMES = [3.95, 4.62, 5.30];                 // three lanes: by the kerb, the middle, under the canopies
 // what stands in the way, as [z near, z far, x from, x to], both measured away from the middle of the road
