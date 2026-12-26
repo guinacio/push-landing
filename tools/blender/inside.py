@@ -53,10 +53,10 @@ def hang(m, f, h, back, zt, card, sid, emit):
 
 def lid(m, f, back, zt, sid, emit, col, floor):
     """Ceiling and floor, which are only ever glimpsed."""
-    n = 5; g = lambda d: .30 + .45 * math.exp(-((d - .7) / .8) ** 2)
+    n = 3; g = lambda d: .30 + .45 * math.exp(-((d - .7) / .8) ** 2)
     for i in range(n):
-        for j in range(6):
-            a, b, c, e = -SH + 2 * SH * j / 6, -SH + 2 * SH * (j + 1) / 6, back * i / n, back * (i + 1) / n
+        for j in range(3):
+            a, b, c, e = -SH + 2 * SH * j / 3, -SH + 2 * SH * (j + 1) / 3, back * i / n, back * (i + 1) / n
             for z, o, k in ((zt + .34, -1, .6), (KH + .055, 1, .55)):
                 q = [(a, z, c), (b, z, c), (b, z, e), (a, z, e)]; p = [f(*x) for x in q]
                 if (p[1] - p[0]).cross(p[3] - p[0]).z * o < 0: q = [q[0], q[3], q[2], q[1]]; p = [p[0], p[3], p[2], p[1]]
