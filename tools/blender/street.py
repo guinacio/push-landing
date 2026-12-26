@@ -6,6 +6,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 from kit import *
+import inside
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 WORK, OUT = ARGS[0], ARGS[1]
@@ -222,10 +223,13 @@ def facade(f, w, floors, st, seed, z0=GROUND, bays=4, skip=()):
         fq(walls, f, h0 + .5, h0 + 1.6, top + .9, top + 1.8, 1.18, mat="windows", uv=window_uv(0), emit=1.0, sid=30)
     return top
 
+DEPTH = {}
+def depth(name):
+    if name not in DEPTH: im = bpy.data.images.load(f"{WORK}/depth/{name}.png"); w, h = im.size; DEPTH[name] = np.array(im.pixels[:]).reshape(h, w, 4)[:, :, 0]; im.colorspace_settings.name = "Non-Color"
+    return DEPTH[name]
+
 def depth_grid(name, nx=48, nz=32):
-    im = bpy.data.images.load(f"{WORK}/depth/{name}.png"); w, h = im.size
-    a = np.array(im.pixels[:]).reshape(h, w, 4)[:, :, 0]
-    im.colorspace_settings.name = "Non-Color"
+    a = depth(name); h, w = a.shape
     ys = np.linspace(0, h - 1, nz + 1).astype(int); xs = np.linspace(0, w - 1, nx + 1).astype(int)
     return a[np.ix_(ys, xs)]
 
@@ -269,11 +273,10 @@ def canopy(f, h0, h1, z=GROUND, d=-1.25):
     fbox(walls, f, h0, h1, z - .10, z + .06, d, 0, mat="concrete", col=(.7, .7, .68))
 
 SH = 3.05      # half width of a shop opening
-def shell(f, name, row, sid, emit=1.15, rng=1.5, back=2.6, zt=3.12, strip=(.9, 1, .95), flip=False):
+def shell(f, s, name, row, sid, emit=1.15, rng=1.5, back=2.6, zt=3.12, strip=(.9, 1, .95), flip=False):
     """Opening, photographic relief behind it, floor lip, fascia and a tube along the lintel."""
     interior(f, name, -SH, SH, KH, zt + .35, back, rng, emit, sid, flip)
-    walls.quad(f(-SH, KH, 0), f(-SH, KH, back), f(-SH, zt, back), f(-SH, zt, 0), mat="mosaic", col=(.72, .74, .70))
-    walls.quad(f(SH, KH, back), f(SH, KH, 0), f(SH, zt, 0), f(SH, zt, back), mat="mosaic", col=(.72, .74, .70))
+    inside.room(relief, f, depth, name, sid, emit, back, zt, s)
     fbox(walls, f, -SH, SH, KH, KH + .05, 0, 1.5, faces="ft", mat="pavers", col=(.8, .8, .8))
     fascia(f, row, -SH - .1, SH + .1, sid)
     fq(walls, f, -SH - .1, SH + .1, zt - .001, GROUND, 0, mat="concrete", col=(.6, .6, .6))
@@ -299,7 +302,7 @@ def lot(s, yc, floors, style, shop=None, seed=0, slot=1):
 def build_shops():
     # 1 Watchers, left
     f = lot(-1, 9, 5, 0, seed=3)
-    shell(f, "watch", 0, 1, emit=1.25, rng=.9, back=1.5, strip=(.8, 1, .95))
+    shell(f, -1, "watch", 0, 1, emit=1.25, rng=.9, back=1.5, strip=(.8, 1, .95))
     fbox(walls, f, -SH + .1, .9, KH, .85, -.35, .3, mat="white", col=(.04, .16, .11))          # display bench
     fbox(walls, f, -SH + .1, .9, .85, .90, -.38, .3, col=(.75, .6, .25))
     for r in range(3):
@@ -309,19 +312,19 @@ def build_shops():
             fq(walls, f, h - .028, h + .028, z + .02, z + .08, d - .003, col=(.95, .97, 1) if (q * r) % 3 else (.9, .7, .2), emit=.5, dens=1, sid=1)
     # 2 Movers, right
     f = lot(1, 19, 6, 1, seed=5)
-    shell(f, "movers", 1, 2, emit=1.2, rng=1.5, back=2.4, strip=(.75, 1, .8))
+    shell(f, 1, "movers", 1, 2, emit=1.2, rng=1.5, back=2.4, strip=(.75, 1, .8))
     # 3 Pushers, left: the office is dull, the billboard over it is not
     f = lot(-1, 29, 6, 3, seed=8)
-    shell(f, "office", 2, 3, emit=1.0, rng=1.3, back=2.3, strip=(1, .95, .5))
+    shell(f, -1, "office", 2, 3, emit=1.0, rng=1.3, back=2.3, strip=(1, .95, .5))
     fbox(walls, f, -4.35, 4.35, 4.75, 8.55, -.95, -.35, faces="lrtbk", col=(.16, .16, .17))
     for h in (-3.6, -1.2, 1.2, 3.6):
         walls.tube([f(h, 8.5, -.9), f(h, 9.1, -1.7)], .03, col=(.2, .2, .2)); fbox(walls, f, h - .2, h + .2, 9.02, 9.14, -1.85, -1.6, col=(1, .95, .8), emit=4, sid=3)
     # 4 Shadows, right
     f = lot(1, 39, 5, 2, seed=11)
-    shell(f, "umbrella", 3, 4, emit=1.25, rng=1.4, back=2.4, strip=(1, .7, .35))
+    shell(f, 1, "umbrella", 3, 4, emit=1.25, rng=1.4, back=2.4, strip=(1, .7, .35))
     # 5 Sniffs, left
     f = lot(-1, 49, 5, 4, seed=13)
-    shell(f, "seafood", 4, 5, emit=1.2, rng=1.5, back=2.3, strip=(1, .75, .4))
+    shell(f, -1, "seafood", 4, 5, emit=1.2, rng=1.5, back=2.3, strip=(1, .75, .4))
     TRAY = [(.012, .165), (.178, .302), (.312, .438), (.445, .565), (.585, .78)]      # shrimp, scallops, mushrooms, fish maw, fish: each tray holds what its card says
     TAG = [(850, 0), (850, 140), (0, 900), (200, 900), (850, 280)]
     for q in range(5):       # trays that spill onto the pavement
@@ -335,23 +338,23 @@ def build_shops():
         walls.tube([f(h, 2.32, -.75), f(h, 3.1, -.75)], .008, col=(.1, .1, .1), sides=3)
     # 6 Shifters, right
     f = lot(1, 59, 7, 5, seed=17)
-    shell(f, "money", 5, 6, emit=1.1, rng=1.1, back=1.9, strip=(.7, 1, .9))
+    shell(f, 1, "money", 5, 6, emit=1.1, rng=1.1, back=1.9, strip=(.7, 1, .9))
     fbox(walls, f, -.80, .80, 1.90, 2.95, .30, .42, col=(.08, .08, .08)); fq(walls, f, -.78, .78, 1.92, 2.93, .295, mat="misc", uv=(0, 1 - 620/1024, 640/1024, 1 - 200/1024), emit=1.7, sid=6)
     fbox(walls, f, -1.62, 1.62, KH, .88, -1.36, -.72, mat="white", col=(.42, .03, .03)); fbox(walls, f, -1.66, 1.66, .88, .92, -1.40, -.68, col=(.75, .55, .12))      # a table, a red cloth, five cats
     # 7 Bleeders, left
     f = lot(-1, 69, 6, 0, seed=19)
-    shell(f, "karaoke", 6, 7, emit=1.35, rng=1.7, back=2.7, strip=(1, .15, .8))
+    shell(f, -1, "karaoke", 6, 7, emit=1.35, rng=1.7, back=2.7, strip=(1, .15, .8))
     for k, c in enumerate((PINK, (.55, .15, 1), PINK)):
         d = -.10 - .07 * k; o = .10 * k
         neon.tube([f(-SH + .25 - o, KH + .02, d), f(-SH + .25 - o, 2.9 + o * .3, d), f(SH - .25 + o, 2.9 + o * .3, d), f(SH - .25 + o, KH + .02, d)], .022, col=c, emit=1, sid=7)
     # 8 Stitches, left
     f = lot(-1, 79, 5, 4, seed=23)
-    shell(f, "tailor", 7, 8, emit=1.2, rng=1.2, back=2.0, strip=(1, .8, .5))
+    shell(f, -1, "tailor", 7, 8, emit=1.2, rng=1.2, back=2.0, strip=(1, .8, .5))
     for h in (-2.96, 1.70): fbox(walls, f, h - .035, h + .035, KH, 3.04, -.16, -.08, col=(.30, .19, .09))          # the frame the window sits in
     fbox(walls, f, -2.96, 1.70, .30, .38, -.17, -.06, col=(.30, .19, .09)); fbox(walls, f, -2.96, 1.70, 2.96, 3.04, -.16, -.08, col=(.30, .19, .09)); fbox(walls, f, -2.93, 1.67, KH, .30, -.13, -.09, col=(.22, .13, .06))
     # 9 Wipers, right
     f = lot(1, 89, 6, 2, seed=29)
-    shell(f, "laundry", 8, 9, emit=1.2, rng=1.5, back=2.4, strip=(.85, .97, 1))
+    shell(f, 1, "laundry", 8, 9, emit=1.2, rng=1.5, back=2.4, strip=(.85, .97, 1))
     for q in range(13):      # finished suits hung outside, against every bylaw
         h = 1.0 + q * .15; g = .75 + .2 * ((q * 7) % 3) / 3
         walls.quad(f(h, 1.25, -.62), f(h, 1.25, -.12), f(h, 2.35, -.20), f(h, 2.35, -.54), col=(g, g, g * 1.03) if q % 3 else (.10, .11, .16), dens=6)
@@ -361,11 +364,11 @@ def build_fillers():
     def closed(s, y, fl, st, seed):
         f = lot(s, y, fl, st, seed=seed); shutter(f, -SH, SH, 3.05); fq(walls, f, -SH - .12, SH + .12, 3.05, GROUND, 0, mat="concrete", col=(.65, .65, .63)); return f
     f = closed(-1, 19, 4, 5, 31)
-    f = lot(-1, 39, 6, 1, seed=37); shell(f, "cafe", 11, 12, emit=.95, rng=1.4, back=2.4, strip=(1, .8, .5), flip=True)
+    f = lot(-1, 39, 6, 1, seed=37); shell(f, -1, "cafe", 11, 12, emit=.95, rng=1.4, back=2.4, strip=(1, .8, .5), flip=True)
     f = closed(-1, 59, 5, 2, 41)
     f = closed(-1, 89, 4, 1, 43)
     f = closed(-1, 99, 6, 3, 47)
-    f = lot(1, 9, 6, 3, seed=53); shell(f, "cafe", 10, 13, emit=.6, rng=1.0, back=2.0, strip=(.9, 1, 1))
+    f = lot(1, 9, 6, 3, seed=53); shell(f, 1, "cafe", 10, 13, emit=.6, rng=1.0, back=2.0, strip=(.9, 1, 1))
     f = closed(1, 29, 5, 4, 59)
     f = closed(1, 49, 6, 0, 61)
     f = lot(1, 69, 5, 1, seed=67); shutter(f, -SH, SH); fq(walls, f, -SH - .12, SH + .12, 3.05, GROUND, 0, mat="concrete", col=(.65, .65, .63))
