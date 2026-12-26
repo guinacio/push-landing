@@ -96,7 +96,7 @@ async function boot() {
       if (app.reveal > .55) app.stops[walk.bound]?.notes?.(sheet, pt, t, pc); deck.note(sheet); app.drawn = 1;
     }
 
-    lights.pose(t); cast.pose(t, false); r.setClearColor(0x000000, 1); street.see(cam);
+    lights.pose(t); cast.pose(t, false); r.setClearColor(0x000000, 1); street.see(cam); street.weather.tick(cam, t, post.h);
     // the reflection keeps the matrix it was made with, so it can sit out the frames in which the sheet is drawn, and most frames behind a steamed door
     if (frames < 2 || !(paper || (k < .04 && Math.max(...door.open) < .02 && frames % 4))) street.reflect(cam);
     r.setRenderTarget(post.scene); r.clear(); r.render(street.scene, cam); if (cam.position.z > -2.4) { door.tick(dt); door.pose(door.open); post.bloom(); r.setRenderTarget(post.scene); r.render(door.scene, cam); } if (app.overlay) { post.bloom(); r.setRenderTarget(post.scene); r.render(app.overlay, cam); }
