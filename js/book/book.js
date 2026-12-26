@@ -11,18 +11,18 @@ const keep = l => { try { localStorage.setItem(KEY, JSON.stringify(l.slice(-MOST
 export class Book {
   constructor(data, { still = false } = {}) {
     this.data = data; this.still = still; this.own = mine(); const c = data.copy, b = (cls, text, fn, type = 'button') => el('button', { className: cls, type, textContent: text, onclick: fn });
-    this.canvas = el('canvas', { className: 'leaf' }); this.canvas.setAttribute('role', 'img'); this.leaf = new Leaf(this.canvas); this.leaf.rest = () => this.#settled();
+    this.canvas = el('canvas', { className: 'leaf' }); this.canvas.setAttribute('role', 'img'); this.canvas.tabIndex = -1; this.leaf = new Leaf(this.canvas); this.leaf.rest = () => this.#settled();
     this.title = el('p', { className: 'aside' }); const hand = el('canvas', { className: 'asked' }); hand.setAttribute('aria-hidden', 'true'); this.words = new Words(hand); this.note = el('p', { className: 'told' }); this.note.setAttribute('role', 'status'); this.help = el('p', { className: 'help' });
     this.text = el('textarea', { rows: 2, maxLength: 400, id: 'book-ask', required: true }); this.label = el('label', { htmlFor: 'book-ask', textContent: c.ask });
     this.go = b('go', c.go, null, 'submit'); this.change = b('change', c.next, () => this.#answer(true)); this.prev = b('turn', c.back, () => this.turn(-1)); this.next = b('turn', c.forward, () => this.turn(1));
     this.form = el('form', { onsubmit: e => { e.preventDefault(); this.draw(); } }, this.label, this.text, this.go);
     this.box = el('dialog', { className: 'book' }, el('div', { className: 'page' }, this.canvas), el('div', { className: 'side' }, this.title, hand, this.note, this.help, this.form, el('p', { className: 'turns' }, this.prev, this.next, this.change), b('shut', c.close, () => this.box.close())));
-    this.box.setAttribute('aria-label', data.name); this.box.style.setProperty('--cover', data.cover.colour); this.box.addEventListener('close', () => { this.stop?.abort(); this.leaf.stop(); this.words.stop(); this.closed?.(); });
+    this.box.setAttribute('aria-label', data.name); this.box.style.setProperty('--cover', data.cover.colour); this.box.addEventListener('close', () => { this.stop?.abort(); this.leaf.stop(); this.words.stop(); this.#settled(); this.closed?.(); });
     addEventListener('resize', () => { if (this.box.open && !this.busy) this.show(this.i); }); document.body.append(this.box);
   }
   get pages() { return [...this.data.pages, ...this.own]; }
   before(p) { return p.before && this.pages.find(q => q.id === p.before) || null; }
-  open() { this.box.showModal(); this.show(this.pages.length - 1); this.text.focus({ preventScroll: true }); }
+  open() { this.box.showModal(); this.show(this.pages.length - 1); const small = matchMedia('(pointer: coarse), (max-width: 760px)').matches; (small ? this.canvas : this.text).focus({ preventScroll: true }); this.box.scrollTop = 0; }      // on a phone the drawing comes first, not the keyboard
   turn(d) { this.show(Math.max(0, Math.min(this.pages.length - 1, this.i + d))); }
   show(i) {
     this.i = i; const p = this.pages[i], was = this.before(p), gone = this.pages.filter(q => q.before === p.id).flatMap(q => marksOf(q, p).filter(m => m.k === 'strike').map(m => m.name));

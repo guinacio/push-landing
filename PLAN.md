@@ -106,6 +106,25 @@ tools/                Blender, audio and capture scripts (not loaded by the page
   pointer also has a button on the sheet, so everything works from a keyboard.
 - `forget()`: every stop can be put back as it was when you first walked up, which is what the Wipers do.
 
+## The notebook
+
+Behind the watch shop: say what you are turning over, and a pencil draws one way it could go. Change your mind and a new
+page answers the old one: something comes back, something on the old page is crossed out. Pages stay in the visitor's browser.
+
+```
+assets/book.json      whose book it is: name, cover, every word of the interface, the first pages. Ships neutral.
+js/book/hand.js       the stroke language, version 1. A copy of sketch-service/contract/hand.js: change it there, copy it here
+js/book/letters.js    our own single-stroke alphabet      js/book/pencil.js   mark -> pulls of a hand -> wax on the paper's tooth
+js/book/leaf.js       one page, at once or as it arrives  js/book/words.js    your question, written out while you wait
+js/book/ask.js        the call to the service             js/book/book.js     the notebook itself
+```
+
+- **It knows nothing of the street** and the street nothing of it: `main.js` opens it, so it works in the picture edition too.
+- **Nothing from the model is trusted.** The service reads each line and writes it again, the page reads it again, and only
+  strokes and words in our own alphabet can come out. No markup exists in the language.
+- **The drawing style is not in this repo.** It is in the service, in the site's file, because anything here can be read by any visitor.
+- Without the service, or past its budget, the old pages are all still there and the notebook says so.
+
 ## Sound map
 
 - **At the door**: silence until a leaf is pushed. Then the street rushes in with the bell.

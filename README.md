@@ -41,6 +41,12 @@ where they will be.
 
 `PLAN.md` has the idea, the contracts and the sources for the facts.
 
+## The notebook
+
+In the watch shop. New pages need the small service in the `sketch-service` repo beside this one (its README says how to run
+it); its address is the first line of `assets/book.json`, together with the name, the cover, the words and the first pages.
+Without it the notebook opens and can be leafed through. `tools/book_check.py` checks it against a stand-in, for free.
+
 ## Checking it
 
 `tools/check.py` drives the page in a real browser and tries every fault that was once found on it again: Push pressed
