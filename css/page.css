@@ -24,6 +24,7 @@ h1,h2,p{margin:0}
 .live #view{opacity:1}
 .live #poster{visibility:hidden;transition:visibility 0s 1s}
 .js main{position:relative;z-index:1;pointer-events:none}
+.js main .words{visibility:hidden}      /* on their way to the sheet */
 .js .stop{height:var(--step)}
 .js .stop:last-child{height:100vh;height:100dvh}
 

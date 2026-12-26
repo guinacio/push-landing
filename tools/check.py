@@ -135,6 +135,14 @@ def broken_wire(p):
     '''If the 3D code cannot be had, the pictures stay'''
     b = p.chromium.launch(channel='msedge'); c = b.new_context(viewport={'width': 1280, 'height': 800}); g = c.new_page(); g.route('**/vendor/three.js', lambda r: r.abort()); g.goto(BASE + '/?debug'); g.wait_for_timeout(5000); ok(g.evaluate("document.documentElement.classList.contains('flat') && document.getElementById('poster').naturalWidth > 0"), 'pictures'); g.click('#push'); g.wait_for_timeout(3500); ok(g.evaluate('app.here') == 1, 'and Push still walks'); b.close()
 @check
+def slow_wire(p):
+    '''On a slow line no loose words are shown on the door, and if the script never comes the words are readable without it'''
+    with Visit(p, slow=1.2, wait=None) as v:
+        seen = []
+        for i in range(30): v.wait(.15); seen.append(v.js("(() => { const w = document.querySelector('main .words'); return w ? getComputedStyle(w).visibility : 'placed' })()"))
+        ok('visible' not in seen and v.js("document.querySelectorAll('#text .words').length") == 12, 'no words anywhere but on the sheet')
+    b = p.chromium.launch(channel='msedge'); g = b.new_page(); g.route('**/js/sheet.js', lambda r: r.abort()); g.goto(BASE + '/'); g.wait_for_timeout(1200); ok(g.is_visible('#watchers .words') and not g.is_visible('#sheet'), 'one long sheet of words'); b.close()
+@check
 def keyboard(p):
     '''From the door to a shop and its button without a mouse'''
     with Visit(p) as v:
