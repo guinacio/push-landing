@@ -43,7 +43,7 @@ requestAnimationFrame(() => setTimeout(async () => {
   if (ask.has('pictures')) return pictures.stay('asked for');
   try {
     const gl = $('view').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); if (!gl) throw new Error('no WebGL 2');
-    for (const f of ['../vendor/three.js', '../vendor/rapier.js', 'street', 'shaders', 'pack', 'post', 'ink', 'time', 'walk', 'lights', 'cast', 'crowd', 'door', 'steam', 'glass', 'meter']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f.endsWith('.js') ? `js/${f}` : `js/${f}.js`; document.head.append(l); }
+    for (const f of ['../vendor/three.js', '../vendor/rapier.js', 'street', 'shaders', 'pack', 'post', 'ink', 'time', 'walk', 'lights', 'cast', 'crowd', 'door', 'steam', 'glass', 'rain', 'meter']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = f.endsWith('.js') ? `js/${f}` : `js/${f}.js`; document.head.append(l); }
     await (await import('./live.js')).boot(app, gl, () => pictures.leave());
   } catch (e) { console.warn(e.message); pictures.stay(e.message); }
 }));

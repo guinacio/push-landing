@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import * as S from './shaders.js';
 import { loadPack, geometry, alongZ } from './pack.js';
+import { Rain } from './rain.js';
 
 const LAYERS = ['white', 'mosaic', 'concrete', 'pavers', 'asphalt', 'shutter', 'windows', 'bills', 'fascia1', 'fascia2', 'pier', 'misc',
   'watch', 'movers', 'office', 'umbrella', 'seafood', 'money', 'karaoke', 'tailor', 'laundry', 'cafe', 'trade'];
-const U = S.U, V4 = THREE.Vector4, corner = new THREE.Vector3();
+const U = S.U, corner = new THREE.Vector3();
 
 export class Pool {                          // instanced copies of one packed mesh
   constructor(pack, cap, vert, frag, extra = {}) {
@@ -51,7 +52,7 @@ export class Street {
     this.neon = add(new THREE.Mesh(geometry(pack.neon), raw(S.neonVert, S.neonFrag, { uniforms: uv(pack.neon) })));
     this.ground = add(new THREE.Mesh(geometry(pack.ground), raw(S.groundVert, S.groundFrag, { uniforms: uv(pack.ground) })), 1);
     this.billPack = pack.billboard; this.lines = [['walls', this.walls], ['relief', this.relief], ['neon', this.neon]].map(([n, m]) => [alongZ(pack[n]), m.geometry]);
-    this.#rain(); this.#halos();
+    this.weather = new Rain(this); this.rain = this.weather.mesh; this.dry = this.weather.dry; this.scene.add(this.rain); this.#halos();
   }
 
   pool(name, cap, gloss = .1) {
@@ -98,13 +99,6 @@ export class Street {
       this.pictures++; return next();
     };
     this.touch = () => { if (dirty) { dirty = false; bind(); gl.generateMipmap(P); this.r.resetState(); } };
-  }
-
-  #rain() {
-    const n = this.q.small ? 1800 : 5200, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1,0,0, 1,0,0, 1,1,0, -1,1,0]), 3)); g.setIndex([0,1,2,0,2,3]);
-    const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('iR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-    this.dry = new V4(0, 0, 0, 0);
-    this.rain = new THREE.Mesh(g, raw(S.rainVert, S.rainFrag, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uDry: { value: this.dry } } })); this.rain.frustumCulled = false; this.rain.renderOrder = 6; this.scene.add(this.rain);
   }
 
   #halos() {

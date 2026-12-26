@@ -11,6 +11,7 @@ export const U = {                       // shared by every material on the stre
   uProbeOn: { value: null }, uProbeOff: { value: null },
   uMirror: { value: null }, uMirrorVP: { value: null }, uMirrorOn: { value: 1 },
   uFog: { value: null }, uKey: { value: .40 }, uWet: { value: 1 }, uRain: { value: 1 }, uBeat: { value: 0 },
+  uFall: { value: 0 }, uLa: { value: [] }, uLb: { value: [] }, uLc: { value: [] },      // the rain's own clock, and the sixteen lights nearest to you
 };
 
 export const HEAD = /* glsl */`precision highp float; precision highp int; precision highp sampler2DArray;
@@ -69,7 +70,7 @@ void main(){
 // ---------------------------------------------------------------- wet ground: baked light under a live mirror
 export const groundVert = wallsVert;
 export const groundFrag = FHEAD + /* glsl */`
-uniform sampler2DArray uTex; uniform sampler2D uLmOn, uLmOff, uMirror; uniform mat4 uMirrorVP; uniform float uMirrorOn, uRain, uWet;
+uniform sampler2DArray uTex; uniform sampler2D uLmOn, uLmOff, uMirror; uniform mat4 uMirrorVP; uniform float uMirrorOn, uRain, uWet, uFall;
 in vec3 vW, vN; in vec2 vUv, vLm; in vec4 vC; flat in float vK; flat in float vS;
 vec2 drops(vec2 p, float t){ vec2 r = vec2(0.);
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = floor(p) + vec2(i, j); float h = hash(c), ph = fract(t * (.7 + h * .6) + h * 17.);
@@ -85,7 +86,7 @@ void main(){
   if (vW.z > .0) pud = 0.;
   if (uInk > .5) { ink(vN, vK / 32. + pud * .02 + vC.r * .01, vW, .55 * dot(alb, LUM) + .25, 0., 0.); return; }
   float d = distance(vW, uCam), near = exp(-d * .11);
-  vec2 rip = (drops(vW.xz * 3.1, uT) + .6 * drops(vW.xz * 5.3 + 7., uT * 1.2)) * uRain * near;
+  vec2 rip = (drops(vW.xz * 3.1, uFall) + .6 * drops(vW.xz * 5.3 + 7., uFall * 1.2)) * uRain * near;
   float grain = dot(t, LUM); vec2 rough = (vec2(noise(vW.xz * 34.), noise(vW.xz * 31. + 40.)) - .5) * near;
   vec3 V = normalize(uCam - vW); float ndv = clamp(V.y, .02, 1.);
   float F = .035 + .965 * pow(1. - ndv, 5.);
@@ -147,17 +148,58 @@ export const blobVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMat
 void main(){ q = position.xz * 2.; a = iB.w; vec3 p = vec3(iB.x, iB.y, iB.z) + vec3(position.x, 0., position.z) * abs(iB.w); a = clamp(iB.w, 0., 1.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 export const blobFrag = FHEAD + /* glsl */`in vec2 q; in float a; void main(){ if (uInk > .5) discard; float d = dot(q, q); o0 = vec4(0., 0., 0., .62 * smoothstep(1., 0., d)); o1 = vec4(0.); }`;
 
-// rain, lit by whatever it is falling past
-export const rainVert = HEAD + PROBE + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; uniform float uRain; uniform vec4 uDry; in vec3 position; in vec4 iR; out vec3 vL; out float v;
-void main(){ vec3 box = vec3(14., 11., 26.); vec3 fwd = -vec3(viewMatrix[0][2], 0., viewMatrix[2][2]); vec3 c = uCam + fwd * 11.;
-  vec3 p = iR.xyz * box; p.y -= uT * (9.5 + iR.w * 3.); p.x += uT * .5; p.z += uT * .2;
-  p = mod(p - c + box * .5, box) + c - box * .5; p.y = mod(iR.y * box.y - uT * (9.5 + iR.w * 3.), box.y);
-  float len = .16 + .22 * iR.w; vec3 side = normalize(cross(uCam - p, vec3(0., 1., 0.))); float d = distance(p, uCam);
-  vec3 q = p + side * position.x * (.0035 + d * .00060) + vec3(-.05, 1., -.02) * position.y * len;
-  float dry = step(4.95, abs(p.x)) * step(p.y, 4.3); dry = max(dry, step(-.2, p.z)); dry = max(dry, step(distance(p.xz, uDry.xy), uDry.z) * step(p.y, uDry.w));
-  vL = probe(vec3(clamp(p.x, -4., 4.), 1., p.z), vec3(0., 1., 0.)) * .8 + probe(vec3(clamp(p.x, -4., 4.), 1., p.z), vec3(sign(-p.x), 0., 0.)) * .7 + .004;
-  v = (1. - dry) * smoothstep(.8, 2.2, d) * step(iR.w * .999, uRain) ; gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.); if (v < .01) gl_Position = vec4(2., 2., 2., 1.); }`;
-export const rainFrag = FHEAD + /* glsl */`in vec3 vL; in float v; void main(){ if (uInk > .5) discard; o0 = vec4(vL * .62 * v, 0.); o1 = vec4(0.); }`;
+// The sixteen lights nearest to you: one end and how soft it is, the way to the other end and whether it only shines down, colour.
+export const LIGHTS = /* glsl */`
+uniform vec4 uLa[16], uLb[16], uLc[16];
+vec3 toLight(int i, vec3 p, out float q){ vec3 b = uLb[i].xyz, d = uLa[i].xyz + b * clamp(dot(p - uLa[i].xyz, b) / max(dot(b, b), 1e-4), 0., 1.) - p; q = dot(d, d); return d; }
+// what a drop at p, seen along e, takes from them: water throws light forwards, so a lamp behind it counts for most
+vec3 caught(vec3 p, vec3 e){ vec3 s = vec3(0.); float q;
+  for (int i = 0; i < 16; i++) { if (uLa[i].w <= 0.) continue; vec3 d = toLight(i, p, q); float r = 1. / sqrt(q + 1e-4), c = max(dot(d, e) * r, 0.); c *= c; c *= c;
+    s += uLc[i].rgb * mix(1., smoothstep(.45, .80, d.y * r), uLb[i].w) * (.22 + 1.5 * c * c) / (q + uLa[i].w); }
+  return s; }
+`;
+// One card per drop. iR = four random numbers, iD = 0 for a drop from the sky, else which canopy it hangs from and its place there.
+// When it reaches the ground the same card becomes the splash.
+const DROP = HEAD + PROBE + LIGHTS + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; uniform float uFall, uPx; out vec3 vL; out vec2 q; flat out float vPh; flat out float vSeed;
+const float SPLASH = .15;
+// c: across -1..1 and up 0..1; p: its lower end; up: the way it came; wide, len: metres; ph: below 0 falling, 0..1 splashing
+void drop(vec2 c, vec3 p, vec3 up, float wide, float len, float ph, float seed, float k){
+  vec3 to = p - uCam; float d = length(to), px = 2. * d * uPx / projectionMatrix[1][1]; vec3 e = to / d; q = c; vPh = ph; vSeed = seed;
+  if (ph >= 0.) { up = vec3(0., 1., 0.); wide = .034 + .040 * seed; len = .050 + .050 * fract(seed * 7.3); }
+  float w = max(wide, (ph < 0. ? .72 : 2.2) * px); vec3 got = caught(p + up * len * .4, e); vL = (got + row(uProbeOn, clamp((-p.z + 6.) / 110., .003, .997), clamp((p.x + 5.) / 2.5, 0., 4.), 4., 16.) * uKey * lit(p.z) * .10) * k * min(1., wide / w * 1.6) * smoothstep(.7, 2.2, d);
+  p += normalize(cross(e, up)) * c.x * w + up * c.y * len;
+  gl_Position = dot(vL, vec3(.3, .5, .2)) < .010 ? vec4(2., 2., 2., 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }
+`;
+export const rainVert = DROP + /* glsl */`uniform vec4 uDry, uTram; in vec3 position; in vec4 iR; in vec2 iD;
+const vec3 WIND = vec3(.95, 0., .40);
+void main(){ vec3 p, up = vec3(0., 1., 0.); vec2 fwd = -vec2(viewMatrix[0][2], viewMatrix[2][2]); fwd /= max(length(fwd), .01); bool dry; float cz = uCam.z + fwd.y * 11.;
+  if (iD.x == 0.) { float v = 9. + 3.5 * iR.w, T = 14. / v + SPLASH, s = iR.y * T + uFall, n = floor(s / T), f = s - n * T; vec2 h = fract(iR.xz + n * vec2(.7549, .5698));
+    p = vec3(h.x * 12.4 - 6.2, 0., mod(h.y * 26. - cz + 13., 26.) + cz - 13.); float g = abs(p.x) > 3.4 ? .15 : .012, tf = (14. - g) / v, over = f - tf;
+    p += WIND * min(over, 0.); p.y = over < 0. ? 14. - v * f : g; up = normalize(vec3(-WIND.x, v, -WIND.z));
+    vec2 r = p.xz - uTram.xy; r = vec2(r.x * uTram.w - r.y * uTram.z, r.x * uTram.z + r.y * uTram.w);
+    dry = (abs(p.x) > 4.95 && p.y < 4.4 && p.z > -104.) || (p.z > -1.1 && p.y < 4.4) || p.z > -.05 || (distance(p.xz, uDry.xy) < uDry.z && p.y < uDry.w) || (abs(r.x) < 1. && abs(r.y) < 4.35 && p.y < 4.3);
+    if (dry) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    drop(position.xy, p, up, .0022 + .0022 * iR.w * iR.w, (.022 + .018 * iR.x) * v, over / SPLASH, iR.z, .55 + 1.5 * iR.w * iR.w); return; }
+  float k = iD.x > 1.5 ? iD.y : iD.y + 72. * floor((cz / .42 - iD.y) / 72. + .5), a = hash(vec2(k * .37 + 3.1, iD.x + 2.3)), b = hash(vec2(k * .71 + 8.7, iD.x + 5.9)), g = iD.x > 1.5 ? .012 : .15;
+  p = iD.x > 1.5 ? vec3(k * .5 - 6.4 + b * .4, 4.24, -1.12) : vec3(iD.x * 4.96, 4.24, (k + b * .9) * .42);
+  if (iD.x < 1.5 && (p.z > -4. || p.z < -104.)) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  float fall = sqrt((p.y - g) / 4.905), hang = mix(.06, 3.4, a * a), T = hang + fall + SPLASH, f = mod(uFall + T * (iR.w + b), T) - hang, len = .016, wide = .0045, over = f - fall;      // some places run, most only drip
+  if (f < 0.) { float s = 1. + f / hang; p.y -= .022 * s; wide *= .3 + .7 * s; len *= .3 + .7 * s; } else { p.y = max(g, p.y - 4.905 * f * f); len += min(f, fall) * 9.81 * .030; }
+  drop(position.xy, p, up, wide, len, over / SPLASH, a, 1.3); }`;
+export const rainFrag = FHEAD + /* glsl */`in vec3 vL; in vec2 q; flat in float vPh; flat in float vSeed;
+void main(){ if (uInk > .5) discard; float a = 0.;
+  if (vPh < 0.) a = (1. - q.x * q.x) * smoothstep(0., .08, q.y) * (1. - q.y) * 1.7;
+  else { float w = max(.10, fwidth(q.x) * .6), t = vPh;                      // beads thrown up and out, the wide ones low, and a ring running off
+    for (float i = 0.; i < 5.; i++) { vec3 r = vec3(hash(vec2(vSeed * 91., i)), hash(vec2(i + 7., vSeed * 57.)), hash(vec2(vSeed * 33., i + 3.))); float x = (i - 2. + (r.x - .5)) * .4; vec2 at = vec2(x * (.25 + .75 * t), (1. - .55 * abs(x)) * (.35 + .65 * r.y) * 4. * (t + .05) * (1. - t)); float s = w * (.6 + .9 * r.z); a += (.4 + r.z) * smoothstep(s, s * .2, length((q - at) * vec2(1., .75))); }
+    a = a * (1. - t * .6) + (1. - t) * (1. - t) * smoothstep(.12, .0, abs(q.y - .08)) * smoothstep(.22, .0, abs(abs(q.x) - t * .8)); }
+  o0 = vec4(vL * a, 0.); o1 = vec4(0.); }`;
+// what lands on things: position = a place on the thing, iR = three random numbers and which corner of the card
+const LAND = /* glsl */`void land(vec3 p, bool there){ float T = .30 + .45 * iR.x, s = iR.y * T + uFall, f = mod(s, T) / SPLASH; if (f > 1. || !there) { gl_Position = vec4(2., 2., 2., 1.); return; } drop(vec2(abs(iR.w - 1.5) > 1. ? -1. : 1., step(1.5, iR.w)), p, vec3(0., 1., 0.), 0., 0., f, fract(iR.z + floor(s / T) * .618), 1.2); }
+`;
+export const wetVert = DROP + /* glsl */`in vec3 position; in vec4 iR, iP, iQ, iC, iF; ${LAND}
+void main(){ vec3 l = position * iP.w; l.xz *= iC.w; l.y -= (1. - iC.w) * length(position.xz) * .9; land(rot(iQ, l) + iP.xyz, iC.w > .5 && iF.z < .5); }`;
+export const wetHeadVert = DROP + /* glsl */`in vec3 position; in vec4 iR, iP, iQ, iC, iF; ${LAND}
+void main(){ vec3 p = position * iQ.z; float c = cos(iP.w), s = sin(iP.w); land(vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + iP.xyz, iQ.y < .3 && iF.z < .5); }`;
 
 // glow: a soft card behind each sign, because wet air is never clear
 export const haloVert = HEAD + /* glsl */`uniform mat4 projectionMatrix, viewMatrix; in vec3 position; in vec4 iA; in vec4 iK; out vec2 q; out vec3 c;

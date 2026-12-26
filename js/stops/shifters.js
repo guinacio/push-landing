@@ -23,7 +23,7 @@ const frag = HEAD + /* glsl */`uniform sampler2DArray uTex; uniform vec4 uCats[5
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 const vec3 TUBE = vec3(.62, 1., .84);
 // what is over there, seen from the counter
-vec3 around(vec3 w, vec3 r, float lod, float soft){ float on = uSign[6], st = lit(w.z); vec3 c;
+vec3 around(vec3 w, vec3 r, float lod, float soft){ float on = max(uSign[6], 0.), st = lit(w.z); vec3 c;
   if (r.x > .02) { vec3 p = w + r * ((7.5 - w.x) / r.x); vec2 q = vec2((p.z + 62.05) / 6.1, (p.y - .14) / 3.33); vec2 e = smoothstep(vec2(-.10), vec2(.04), q) * smoothstep(vec2(1.10), vec2(.96), q); c = textureLod(uTex, vec3(q, 17.), lod).rgb * e.x * e.y * 1.5 * on + vec3(.02, .035, .03) * on;
     p = w + r * ((6.49 - w.x) / r.x); q = vec2((p.z + 59.78) / 1.56, (p.y - 1.92) / 1.01); e = smoothstep(vec2(-.03), vec2(.03), q) * smoothstep(vec2(1.03), vec2(.97), q); c = mix(c, textureLod(uTex, vec3(q.x * .625, .3945 + q.y * .41, 11.), max(0., lod - 1.)).rgb * 3.4 * on, e.x * e.y); }
   else { float y = r.y / max(.12, -r.x), z = w.z * .09 + r.z / max(.2, -r.x); vec3 a = mix(vec3(1., .10, .05), vec3(.08, .9, .35), smoothstep(.45, .55, noise(vec2(z * 2.1, 3.)))); a = mix(a, vec3(1., .45, .12), smoothstep(.55, .62, noise(vec2(z * 2.7 + 5., 9.)))); a = mix(a, vec3(1., .10, .5), smoothstep(.62, .68, noise(vec2(z * 1.7 + 11., 1.))));
@@ -36,7 +36,7 @@ float row5(vec3 w, vec3 r, float soft){ float a = 0.; for (int i = 0; i < 5; i++
 void main(){ vec3 tex = vK > .5 ? texture(uTex, vec3(vUv, vK)).rgb : vec3(1.), alb = vC.rgb * tex, n = normalize(vN), V = normalize(uCam - vW); float gild = smoothstep(-.02, .06, vG);
   if (uInk > .5) { o0 = vec4(n * .5 + .5, vId); o1 = vec4(distance(vW, uCam), dot(alb, vec3(.2126, .7152, .0722)), vF.x, vF.y); return; }
   float gold = vM == 1. || vM == 3. ? 1. : gild, steel = vM == 4. ? 1. - gild : 0., glass = vM == 5. ? 1. : 0., ao = clamp(max(alb.r, max(alb.g, alb.b)) * (gold > .5 && gild < .5 ? 1. : 0.) + (gold > .5 && gild < .5 ? 0. : 1.), 0., 1.); alb = mix(alb, vec3(1., .60, .135) * (.35 + .65 * dot(vC.rgb, vec3(.4))), gild);
-  float ndv = clamp(dot(n, V), 0., 1.), fr = pow(1. - ndv, 5.), on = uSign[6]; vec3 r = reflect(-V, n);
+  float ndv = clamp(dot(n, V), 0., 1.), fr = pow(1. - ndv, 5.), on = max(uSign[6], 0.); vec3 r = reflect(-V, n);
   // light that arrives: the baked street, the tube overhead, the shop behind, red from the digits
   vec3 t = vec3(5.88, 3.06, vW.z) - vW; float D = length(t); vec3 L = vL * 1.2 + TUBE * on * (.55 * clamp(dot(n, t / D) * .85 + .15, 0., 1.) / D + .06) + on * vec3(.30, .24, .16) * clamp(n.x * .6 + .4, 0., 1.) * .5 + on * vec3(.8, .05, .02) * .16 * clamp(dot(n, normalize(vec3(.4, 1.1, clamp(-59. - vW.z, -1., 1.)))), 0., 1.);
   float lod = mix(mix(4.5, 3.2, gold), 5.4, steel); vec3 e = around(vW, r, lod, mix(mix(.03, .016, gold), .10, steel));

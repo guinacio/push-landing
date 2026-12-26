@@ -30,6 +30,7 @@ where they will be.
 | `js/live.js` | the live street: boot, the frame, input |
 | `js/time.js` | the two physics worlds |
 | `js/street.js`, `js/shaders.js`, `js/post.js` | drawing the street |
+| `js/rain.js`, `js/glass.js`, `js/steam.js` | rain and the lights that show it, glass that breaks and mends, glass you can write on |
 | `js/ink.js`, `js/sheet.js` | drawing the sheet |
 | `js/scroll.js`, `js/walk.js` | scroll bar to street, street to camera |
 | `js/cast.js`, `js/crowd.js`, `js/lights.js` | what moves, what flickers |
