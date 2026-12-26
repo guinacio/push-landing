@@ -113,6 +113,20 @@ def wiped(p):
     with Visit(p) as v:
         v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(9, 3); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0 and v.js("document.querySelectorAll('.map .done').length") == 0, 'everything forgotten'); ok(not v.say(2), 'the other sheets too'); v.go(2, 2.5); v.act('shove'); v.wait(2); v.go(9, 3); ok(v.js('app.stops[9].f') > .8 and not v.js('app.stops[9].clean'), 'steamed up again'); v.act('wipe'); v.wait(5); ok(v.js('app.log.length') == 0, 'and forgotten again')
 @check
+def scream_twice(p):
+    """scream, mend, scream: it all breaks again, the thread goes slack, and nobody says there is nothing left"""
+    with Visit(p) as v:
+        STATE = "({ n: app.stops[7].bt.filter(b => b !== null).length, pane: app.stops[7].crash !== null, thread: app.thread, needle: +document.getElementById('thread').value, ticks: [7, 8].map(i => app.sheet.links[i - 1].classList.contains('done')).join() })"
+        def scream():
+            q = v.pg.locator('[data-act=scream]').bounding_box(); v.pg.mouse.move(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); v.pg.mouse.down(); v.wait(2); v.pg.mouse.up(); v.wait(2.4); return v.js(STATE)
+        def pull(): v.go(8); v.pg.focus('#thread'); v.pg.keyboard.press('End'); v.wait(2.5); return v.js(STATE)
+        v.go(7, 2.5); a = scream(); ok(a['n'] == 25 and a['pane'], f'the first scream breaks all of it {a}'); scream(); ok('Nothing left' in (v.say(7) or ''), 'a second one is told so')
+        m = pull(); ok(m['thread'] == 1 and m['ticks'] == 'true,true', f'the thread mends it {m}'); v.go(7, 2.5); ok(not v.say(7), 'and the karaoke no longer says there is nothing left')
+        a = scream(); ok(a['n'] == 25 and a['pane'] and a['thread'] == 0 and a['needle'] == 0 and a['ticks'] == 'true,false', f'the next scream breaks it all again, the tailor included {a}')
+        m = pull(); ok(m['thread'] == 1, 'which can be mended again')
+        v.go(7, 2.5); v.pg.locator('[data-act=scream]').dispatch_event('click'); v.wait(5); ok(v.js(STATE)['n'] == 25, 'a click with no press, as a screen reader sends, screams to the end by itself')
+
+@check
 def film(p):
     '''The film's player: only when asked for, never over the drawing elsewhere, and Silent means silent'''
     with Visit(p) as v:
