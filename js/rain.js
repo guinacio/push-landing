@@ -39,12 +39,12 @@ export class Rain {
     const pos = [], R = []; for (let i = 0; i < n && tri.length; i++) { const h = Math.random() * sum, [, a, b, c, d] = tri.find(t => t[0] >= h) || tri.at(-1), u = Math.random(), v = Math.random(), r = [Math.random(), Math.random(), Math.random()];
       const p = [0, 1, 2].map(k => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (d[k] * (1 - u) + c[k] * u) * v); for (let k = 0; k < 4; k++) { pos.push(...p); R.push(...r, k); } }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('iR', new THREE.BufferAttribute(new Float32Array(R), 4)); for (const k of ['iP', 'iQ', 'iC', 'iF']) g.setAttribute(k, pool.g.attributes[k]);
-    const idx = []; for (let i = 0; i < pos.length / 12; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); g.setIndex(idx); g.instanceCount = 0; const m = this.#mesh(g, name === 'person' ? S.wetHeadVert : S.wetVert); this.mesh.add(m); this.wet.push([g, pool]);
+    const idx = []; for (let i = 0; i < pos.length / 12; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); g.setIndex(idx); g.instanceCount = 0; const m = this.#mesh(g, S.wetVert); this.mesh.add(m); this.wet.push([g, pool]);
   }
 
   // Once a frame, when everything has been put where it is: which lights matter from here.
   tick(cam, t, h) {
-    if (!this.wet.length) { this.on('umbrella', 22, .02); this.on('person', 12, 1.36); this.on('tram', 90, 4.0); this.on('taxi', 70, .86); this.on('minibus', 60, 1.9); }
+    if (!this.wet.length) { this.on('umbrella', 22, .02); this.on('tram', 90, 4.0); this.on('taxi', 70, .86); this.on('minibus', 60, 1.9); }
     for (const [g, pool] of this.wet) g.instanceCount = pool.n;
     U.uFall.value = STILL ? 41.3 : t; this.u.uPx.value = 1 / h; const o = cam.position, e = cam.matrixWorld.elements, r = Math.hypot(e[8], e[10]) || 1, fx = o.x - e[8] / r * 7, fz = o.z - e[10] / r * 7, S1 = U.uSign.value; let nc = 0, near = 60; const T = this.u.uTram.value.set(1e3, 0, 0, 1);
     for (const name in CARS) { const p = this.street.pools[name]; if (!p) continue; const [y, f, k] = CARS[name], { iP, iQ } = p.a; for (let i = 0; i < p.n && nc < this.cars.length; i++) { const j = i * 4, s = 2 * iQ[j + 1] * iQ[j + 3], c = 1 - 2 * iQ[j + 1] * iQ[j + 1], x = iP[j], z = iP[j + 2], a = this.cars[nc++]; a.x = x + s * f; a.y = y; a.z = z + c * f; a.bx = s * 6; a.by = -.3; a.bz = c * 6; a.c[0] = k * .1; a.c[1] = k * .082; a.c[2] = k * .055;
