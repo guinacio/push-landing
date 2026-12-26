@@ -21,7 +21,7 @@ function tier(small) {
 
 export async function boot(app, gl, ready) {
   const canvas = $('view'), q = app.q = tier(app.small), { sheet, still, deck } = app, physics = loadPhysics('vendor/rapier.wasm.gz'); physics.catch(() => {});       // asked for first: it is the longest wait
-  const r = app.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: true, stencil: false }); r.autoClear = false; r.setPixelRatio(1); r.info.autoReset = false;
+  const r = app.renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, alpha: true, stencil: false }); r.autoClear = false; r.setPixelRatio(1); r.info.autoReset = false; r.debug.checkShaderErrors = !!window.app;       // asking for the errors makes everybody wait, so only under ?debug
   const street = app.street = new Street(r, q); await street.load();
   U.uMirror.value = street.mirror.texture; const post = app.post = new Post(r, q), lights = app.lights = new Lights(street.meta);
   // a ring of pressure in the air, seen on the glass of the camera
