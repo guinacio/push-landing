@@ -1,7 +1,44 @@
-# Push 推, four seconds ahead
+<h1 align="center">Push 推, four seconds ahead</h1>
 
-An unofficial fan page for *Push* (2009). You are on a wet Hong Kong street at night, holding a sheet of paper that
-is four seconds ahead of it.
+<p align="center">An unofficial fan page for <em>Push</em> (2009). You are on a wet Hong Kong street at night,<br>
+holding a sheet of paper that is four seconds ahead of it.</p>
+
+<p align="center"><a href="https://guinacio.github.io/push-landing/"><strong>Open the page</strong></a> · best with sound on</p>
+
+<p align="center"><a href="https://guinacio.github.io/push-landing/"><img src="docs/screenshots/street.jpg" alt="The street at night: neon signs, rain, a taxi and the crowd, with the sheet of paper on the right" width="100%"></a></p>
+
+## What you can do
+
+Nine shops, one for each ability in the film.
+
+| Shop | What you do there |
+|---|---|
+| 睇 Watchers | See what the sheet draws before it happens, and open Cassie's sketchbook |
+| 搬 Movers | Push a stack of boxes without touching it |
+| 推 Pushers | Put a thought in the street's head |
+| 遮 Shadows | Open an umbrella and the sheet goes blank |
+| 聞 Sniffs | Ask an object where it has been |
+| 換 Shifters | Find the real gold cat |
+| 嗌 Bleeders | Hold to scream until the glass goes |
+| 補 Stitches | Pull the thread and mend it |
+| 抹 Wipers | Wipe the whole night off the glass |
+
+| | |
+|:---:|:---:|
+| ![Two steamed glass doors marked push](docs/screenshots/doors.jpg) The way in | ![The watch shop under a green sign](docs/screenshots/watchers.jpg) Watchers |
+| ![Five gold cats in the money exchange window](docs/screenshots/shifters.jpg) Shifters | ![A pink karaoke entrance with bottles on the step](docs/screenshots/bleeders.jpg) Bleeders |
+| ![A dried seafood shop](docs/screenshots/sniffs.jpg) Sniffs | ![A sketchbook open on a pencil drawing](docs/screenshots/sketchbook.jpg) Cassie's sketchbook |
+
+## Cassie's sketchbook
+
+Write what you are deciding and watch it drawn, stroke by stroke, in rough coloured pencil. Change your mind and the next
+page answers the one before: something comes back, something gets crossed out.
+
+Claude (Opus 5.6) writes each stroke as a line of text and the page draws it, so there is no image model and no
+picture is made on a server. What you write is sent to Anthropic, who may keep it 30 days. The page keeps your drawings in your
+browser only. It has a daily and a monthly spending limit, so some days it may stop drawing early.
+
+## Run it locally
 
 It is a static site with no build step. Serve the folder and open it:
 
@@ -41,11 +78,11 @@ where they will be.
 
 `PLAN.md` has the idea, the contracts and the sources for the facts.
 
-## The notebook
+## The notebook's service
 
-In the watch shop. New pages need the small service in the `sketch-service` repo beside this one (its README says how to run
-it); its address is the first line of `assets/book.json`, together with the name, the cover, the words and the first pages.
-Without it the notebook opens and can be leafed through. `tools/book_check.py` checks it against a stand-in, for free.
+New pages come from a small service that is not in this repository; its address is the first line of `assets/book.json`,
+together with the name, the cover, the words and the first pages. It only answers the published page and a local server on
+port 8123. Without it the sketchbook opens and can be leafed through. `tools/book_check.py` checks it against a stand-in.
 
 ## Checking it
 
